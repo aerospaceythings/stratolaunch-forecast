@@ -19,7 +19,8 @@ def build(root, cfg):
     payload = dict(latest=load('latest.json', None), history=load('history.json', {}),
                    climatology=_window(data),
                    config=dict(burst=cfg['burst_mode'], float=cfg['float_mode'], site=cfg['site'], sites=model.sites(cfg), flight=cfg['flight'],
-                               avoid=cfg.get('avoid_zones') or [], map=cfg.get('map') or {}))
+                               avoid=cfg.get('avoid_zones') or [], map=cfg.get('map') or {},
+                               coverage=cfg.get('coverage') or {}))
     tpl = open(os.path.join(root, 'forecast', 'template.html'), encoding='utf-8').read()
     html = tpl.replace('/*__DATA__*/null', json.dumps(payload, separators=(',', ':')).replace('</', '<\\/'))
     os.makedirs(os.path.join(root, 'site'), exist_ok=True)

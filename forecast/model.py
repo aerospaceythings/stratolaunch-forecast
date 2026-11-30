@@ -117,10 +117,11 @@ def _ground(g, lat, lon):
 
 def fly(W, t0, lat0, lon0, ground_m, fl, dt=20.0, terrain=None):
     """Ascent -> burst -> descent to the terrain height under the balloon.
-    Returns landing (lat, lon), burst (lat, lon), duration min, path [[lat,lon],...]"""
+    Returns landing (lat, lon), burst (lat, lon), duration min,
+    path [[lat, lon, altitude m, minutes since launch], ...] every 5 min (used by the COVERAGE tab)"""
     lat, lon, h, t = lat0, lon0, ground_m, t0
     terrain = terrain if terrain is not None else ground_m
-    path, burst, k = [[lat, lon]], None, 0
+    path, burst, k = [[lat, lon, round(h), 0.0]], None, 0
     while True:
         u, v = W.at(t, lat, lon, h)
         lat += v * dt / 1000 / KM_DEG
@@ -133,10 +134,10 @@ def fly(W, t0, lat0, lon0, ground_m, fl, dt=20.0, terrain=None):
                 burst = (lat, lon)
         else:
             h -= fl['descent_sea_level_ms'] * np.sqrt(1.225 / rho(h)) * dt
-        if k % 15 == 0:
-            path.append([round(lat, 4), round(lon, 4)])
+        if k % 15 == 0 or (burst is not None and len(path) and path[-1][2] < h):    # keep the burst point too
+            path.append([round(lat, 4), round(lon, 4), round(h), round((t - t0) * 60, 1)])
         if burst is not None and h <= _ground(terrain, lat, lon):
-            path.append([round(lat, 4), round(lon, 4)])
+            path.append([round(lat, 4), round(lon, 4), round(max(h, 0)), round((t - t0) * 60, 1)])
             return (lat, lon), burst, (t - t0) * 60, path
 
 

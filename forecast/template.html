@@ -83,7 +83,7 @@ footer{color:var(--mute);font-size:12px;margin-top:28px;line-height:1.6}
 <h1>Launch forecast</h1>
 <p class="lede" id="lede"></p>
 <div class="best" id="best"></div>
-<div class="tabbar"><div class="tabs"><button class="tab on" data-mode="burst">BURST FLIGHT</button><button class="tab" data-mode="float">FLOATING FLIGHT</button></div>
+<div class="tabbar"><div class="tabs"><button class="tab on" data-mode="burst">BURST FLIGHT</button><button class="tab" data-mode="float">FLOATING FLIGHT</button><button class="tab" data-mode="coverage">COVERAGE</button></div>
 <div class="tabs" id="siteTabs"></div></div>
 <details class="panel" id="settings"><summary>Flight settings <span class="small" id="setSummary" style="font-weight:400"></span></summary>
   <div class="sliders">
@@ -109,13 +109,27 @@ footer{color:var(--mute);font-size:12px;margin-top:28px;line-height:1.6}
   <div class="out" id="cOut"></div>
   <button class="btn" id="cUse">Use this burst altitude and ascent rate in the forecast</button>
 </details>
+<div class="panel" id="covPanel" style="display:none;margin-bottom:12px">
+  <div class="tabbar" style="margin-bottom:6px"><div class="tabs" style="margin:0"><span class="small" style="align-self:center">Follow the</span>
+    <button class="tab" id="covSrcB" data-src="burst">burst flight</button><button class="tab" id="covSrcF" data-src="float">floating flight</button></div>
+    <label class="small" id="covCutL"><input type="checkbox" id="covCut" checked> stop at the last safe cut-down</label></div>
+  <div class="sliders" style="grid-template-columns:1fr;margin:8px 0"><label>Time after launch <b id="covTL"></b><input type="range" id="covT" min="0" max="100" step="1"></label></div>
+  <div class="grid" style="margin-top:0">
+    <div><label class="small"><input type="checkbox" id="covShowK" checked> <b style="color:var(--txt);font-size:15px">Radio link</b> (balloon → ground)</label>
+      <div class="form" id="covK" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div></div>
+    <div><label class="small"><input type="checkbox" id="covShowC" checked> <b style="color:var(--txt);font-size:15px">Camera / sensor</b> (pointing straight down)</label>
+      <div class="form" id="covC" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"></div>
+      <button class="btn ghost" id="covAddSt">+ Add a ground station: click the map</button> <button class="btn ghost" id="covClrSt">Clear added stations</button></div>
+  </div>
+  <p class="small" style="margin:6px 0 0">Defaults are generic examples from config.yaml. Change any number here to try your own equipment (not saved; put permanent presets in config.yaml).</p>
+</div>
 <div class="strip" id="strip"></div>
 <div class="panel mapwrap"><h2 id="mapTitle">Predicted landings</h2><p class="sub" id="mapSub"></p><div id="map"></div><div id="mapLeg" class="leg"></div><div id="tlBox"></div></div>
 <div class="grid">
   <div class="panel" id="detail"></div>
   <div style="display:grid;gap:16px;align-content:start">
-    <div class="panel"><h2>Wind profile at launch</h2><p class="sub">Model winds above the launch site; shaded band = floating altitudes</p><div class="chartbox"><canvas id="prof"></canvas></div></div>
-    <div class="panel"><h2>How the forecast for this day has changed</h2><p class="sub" id="evoSub"></p><div class="chartbox" style="height:200px"><canvas id="evo"></canvas></div></div>
+    <div class="panel"><h2 id="profT">Wind profile at launch</h2><p class="sub" id="profS">Model winds above the launch site; shaded band = floating altitudes</p><div class="chartbox"><canvas id="prof"></canvas></div></div>
+    <div class="panel"><h2 id="evoT">How the forecast for this day has changed</h2><p class="sub" id="evoSub"></p><div class="chartbox" style="height:200px"><canvas id="evo"></canvas></div></div>
   </div>
 </div>
 <footer id="foot"></footer>
@@ -138,7 +152,8 @@ let SET={...DEF};
 const fmtDate=s=>{const d=new Date(s+'T00:00:00');return {dow:d.toLocaleDateString('en-AU',{weekday:'short'}),dd:d.toLocaleDateString('en-AU',{day:'numeric',month:'short'})}};
 const label={go:'GO',marginal:'MARGINAL',nogo:'NO-GO',good:'GOOD',fair:'FAIR',poor:'POOR'};
 const colour={go:'#5fd39a',marginal:'#f0b44c',nogo:'#ef6b6b',good:'#b8a4ff',fair:'#7d7a92',poor:'#3a3940'};
-const st=r=>mode==='burst'?r.burst_status:(r.drift?r.float_status:'poor');
+const em=()=>mode==='coverage'?COV.src:mode;
+const st=r=>em()==='burst'?r.burst_status:(r.drift?r.float_status:'poor');
 const conf=r=>r.confidence==='medium'?'mid':r.confidence;
 const hrs=x=>x>=48?(x/24).toFixed(1)+' days':Math.round(x)+' h';
 const FCF=CF.float;
@@ -164,7 +179,7 @@ function strip(){
   days.forEach(r=>{
     const f=fmtDate(r.date),s=st(r),c=document.createElement('div');
     c.className='card'+(r.confidence==='low'?' low':'')+(sel&&sel.date===r.date?' sel':'');
-    const body=mode==='burst'?
+    const body=em()==='burst'?
       `<div class="small">${Math.round(r.landing_km)} km ${r.landing_dir}${r.landing_over_ocean?' · ocean':''}<br>wind ${r.wind10_kmh!=null?Math.round(r.wind10_kmh):'–'} km/h<br>fog ${r.fog}<br>${r.rain_mmh>=CF.burst.max_rain_mmh?'rain':'dry'}${r.cape>=CF.burst.max_cape?' · storms':''}</div>`:
       (r.drift?`<div class="small">float ${r.drift.open_end?'≥ ':''}${hrs(r.drift.safe_h)} at ${r.drift.float_km} km<br>${r.drift.last_cut?'cut by '+r.drift.last_cut.local.slice(4):'cut on ascent'}<br>${shortWhy(r.drift)}${r.float_weather&&r.float_weather!=='go'?`<br><b style="color:${colour[r.float_weather]}">weather ${r.float_weather==='nogo'?'NO-GO':'marginal'}</b>`:''}</div>`:'<div class="small">drift appears after the next daily run</div>');
     c.innerHTML=`<div class="dow">${f.dow} · ${r.launch_local}</div><div class="dd">${f.dd}</div><span class="badge ${s}">${label[s]}</span>${body}<div class="conf">${conf(r)} confidence · ${r.lead_days} d</div>`;
@@ -206,7 +221,7 @@ function initMap(){
 const L_=window.L;
 
 const BLACK='#0b0b0c';
-function pathLine(pts,opt){L_.polyline(pts,{color:'#ffffff',weight:(opt.weight||3)+3,opacity:.85}).addTo(layer);return L_.polyline(pts,{color:BLACK,weight:3,opacity:1,...opt}).addTo(layer)}
+function pathLine(pts,opt){pts=pts.map(p=>[p[0],p[1]]);L_.polyline(pts,{color:'#ffffff',weight:(opt.weight||3)+3,opacity:.85}).addTo(layer);return L_.polyline(pts,{color:BLACK,weight:3,opacity:1,...opt}).addTo(layer)}
 function drawRings(){if(ringMode===mode)return;ringMode=mode;rings.clearLayers();const s=CF.site;
   const rr=mode==='burst'?[50,100,150]:[100,200,FCF.max_range_km],hi=rr[rr.length-1];
   rr.forEach(r=>L_.circle([s.lat,s.lon],{radius:r*1000,color:r===hi?'#c0392b':'#555',weight:r===hi?2:1,fill:false,dashArray:r===hi?'6 6':'2 6',interactive:false}).addTo(rings));
@@ -336,11 +351,12 @@ function rhoStd(h){h=Math.min(Math.max(h,-500),51000);let T,P;
   if(h<11000){T=288.15-0.0065*h;P=101325*Math.pow(T/288.15,5.25588)}else if(h<20000){T=216.65;P=22632.06*Math.exp(-0.000157689*(h-11000))}
   else if(h<32000){T=216.65+0.001*(h-20000);P=5474.889*Math.pow(216.65/T,34.1632)}else if(h<47000){T=228.65+0.0028*(h-32000);P=868.0187*Math.pow(228.65/T,12.2011)}
   else{T=270.65;P=110.9063*Math.exp(-0.000126225*(h-47000))}return P/(287.053*T)}
-function flyJS(t0,asc,des,burstKm){const s=CF.site;let lat=s.lat,lon=s.lon,h=s.ground_m,t=t0,b=null,k=0;const dt=20,path=[[lat,lon]];
+function flyJS(t0,asc,des,burstKm){const s=CF.site;let lat=s.lat,lon=s.lon,h=s.ground_m,t=t0,b=null,k=0;const dt=20,path=[[lat,lon,h,0]];
   while(k<20000){const [u,v]=interpH(h,column(t,lat,lon));lat+=v*dt/1000/KMD;lon+=u*dt/1000/(KMD*Math.cos(lat*Math.PI/180));t+=dt/3600;k++;
-    if(!b){h+=asc*dt;if(h>=burstKm*1000)b=[lat,lon];}else{h-=des*Math.sqrt(1.225/rhoStd(h))*dt;}
-    if(k%15===0)path.push([+lat.toFixed(4),+lon.toFixed(4)]);
-    if(b&&h<=s.ground_m){path.push([lat,lon]);return{lat,lon,b,min:(t-t0)*60,path}}}
+    let justBurst=false;if(!b){h+=asc*dt;if(h>=burstKm*1000){b=[lat,lon];justBurst=true}}else{h-=des*Math.sqrt(1.225/rhoStd(h))*dt;}
+    const tm=+((t-t0)*60).toFixed(1);
+    if(k%15===0||justBurst)path.push([+lat.toFixed(4),+lon.toFixed(4),Math.round(h),tm]);
+    if(b&&h<=s.ground_m){path.push([lat,lon,Math.round(Math.max(h,0)),tm]);return{lat,lon,b,min:(t-t0)*60,path}}}
   return null}
 function distB(lat0,lon0,lat,lon){const dy=(lat-lat0)*KMD,dx=(lon-lon0)*KMD*Math.cos(lat0*Math.PI/180);return[Math.hypot(dx,dy),(Math.atan2(dx,dy)*180/Math.PI+360)%360]}
 const DIRS=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];const compass=b=>DIRS[Math.floor((b+11.25)/22.5)%16];
@@ -396,14 +412,141 @@ function initCalc(){const sel_=document.getElementById('cBal');Object.keys(BALLO
     document.getElementById('settings').scrollIntoView({behavior:'smooth'});};
   fill();}
 
-function render(){strip();drawMap();detail();evo();prof()}
+
+// ---------- COVERAGE: radio link and camera footprint along a predicted flight
+const CV=CF.coverage||{};
+const K_PRESETS=(CV.comms&&CV.comms.length?CV.comms:[{name:'LoRa 915 MHz telemetry (example)',freq_mhz:915,tx_dbm:20,tx_gain_dbi:2.15,rx_gain_dbi:8,rx_sens_dbm:-137,losses_db:3,margin_db:10,min_elev_deg:2,rx_height_m:2}]);
+const C_PRESETS=(CV.cameras&&CV.cameras.length?CV.cameras:[{name:'Thermal 640x512, 50 deg lens (example)',hfov_deg:50,px_h:640,px_v:512,max_gsd_m:30}]);
+const K_FIELDS=[['freq_mhz','Frequency, MHz'],['tx_dbm','Transmit power, dBm'],['tx_gain_dbi','Balloon antenna gain, dBi'],['rx_gain_dbi','Ground antenna gain, dBi'],
+  ['rx_sens_dbm','Receiver sensitivity, dBm'],['losses_db','Other losses, dB'],['margin_db','Required margin, dB'],['min_elev_deg','Min. elevation at ground, °'],['rx_height_m','Ground antenna height, m']];
+const C_FIELDS=[['hfov_deg','Horizontal field of view, °'],['px_h','Pixels across'],['px_v','Pixels down'],['max_gsd_m','Largest useful ground pixel, m']];
+const REK=6371*4/3, RE=6371;   // radio: 4/3 Earth (normal refraction)
+let COV={src:'burst',t:null,cutStop:true,showK:true,showC:true,k:{...K_PRESETS[0]},c:{...C_PRESETS[0]},kName:K_PRESETS[0].name,cName:C_PRESETS[0].name,extra:[],adding:false,key:null};
+let covChartA,covChartB;
+const fsplDb=(dkm,f)=>20*Math.log10(Math.max(dkm,1e-3))+20*Math.log10(f)+32.44;
+const linkBudget=k=>k.tx_dbm+k.tx_gain_dbi+k.rx_gain_dbi-k.losses_db-k.rx_sens_dbm;   // margin = budget - path loss
+function hav(a1,o1,a2,o2){const r=Math.PI/180,da=(a2-a1)*r,dO=(o2-o1)*r,x=Math.sin(da/2)**2+Math.cos(a1*r)*Math.cos(a2*r)*Math.sin(dO/2)**2;return 2*RE*Math.asin(Math.sqrt(x))}
+function linkAt(k,hBal,dGround,hSt){ // hBal, hSt in m above sea level; dGround in km. -> slant km, elevation deg, margin dB
+  const R=REK*1000,a=R+hSt,b=R+hBal,th=dGround/REK;const sl=Math.sqrt(a*a+b*b-2*a*b*Math.cos(th));
+  const el=Math.atan2(b*Math.cos(th)-a,b*Math.sin(th))*180/Math.PI;return{slant:sl/1000,el,m:linkBudget(k)-fsplDb(sl/1000,k.freq_mhz)}}
+function covRadius(k,hBal,extra){ // ground radius (km) where elevation >= min and margin >= required + extra
+  const ok=d=>{const L=linkAt(k,hBal,d,k.rx_height_m);return L.el>=k.min_elev_deg&&L.m>=k.margin_db+extra};
+  if(!ok(0.01))return 0;let lo=0,hi=3000;if(ok(hi))return hi;for(let i=0;i<40;i++){const m=(lo+hi)/2;ok(m)?lo=m:hi=m}return lo}
+function footprint(c,hAgl){const hf=c.hfov_deg*Math.PI/360,vf=Math.atan(Math.tan(hf)*c.px_v/c.px_h);const W=2*hAgl*Math.tan(hf)/1000,Hh=2*hAgl*Math.tan(vf)/1000;
+  return{W,H:Hh,gsd:W*1000/c.px_h,vfov:vf*360/Math.PI}}
+function covTrack(r){
+  if(!r)return null;
+  if(COV.src==='burst'){const p=r.path||[];if(!p.length||p[0].length<4)return null;return p.map(q=>({lat:q[0],lon:q[1],h:q[2],t:q[3]}))}
+  const d=r.drift;if(!d||!d.path||d.path.length<2)return null;const g=CF.site.ground_m,hf=d.float_km*1000;
+  const out=[{lat:d.path[0][0],lon:d.path[0][1],h:g,t:0},{lat:d.path[1][0],lon:d.path[1][1],h:hf,t:d.ascent_h*60}];
+  d.cuts.forEach((c,i)=>{const p=d.path[i+2];if(p&&c[0]*60>out[out.length-1].t)out.push({lat:p[0],lon:p[1],h:hf,t:c[0]*60})});
+  const end=COV.cutStop&&d.last_cut?d.last_cut.h*60:1e9;return out.filter(x=>x.t<=end+0.01)}
+function covAt(tr,t){if(t<=tr[0].t)return tr[0];for(let i=1;i<tr.length;i++)if(tr[i].t>=t){const a=tr[i-1],b=tr[i],f=(t-a.t)/((b.t-a.t)||1);
+  return{lat:a.lat+f*(b.lat-a.lat),lon:a.lon+f*(b.lon-a.lon),h:a.h+f*(b.h-a.h),t}}return tr[tr.length-1]}
+function stations(){const s=CF.site;return[{name:s.name.replace(/ Airport$/,'')+' (launch site)',lat:s.lat,lon:s.lon,height_m:s.ground_m+COV.k.rx_height_m},
+  ...(CV.ground_stations||[]).map(g=>({...g,height_m:(g.height_m??COV.k.rx_height_m)+(g.ground_m??s.ground_m)})),...COV.extra]}
+const fmtT=m=>m<60?Math.round(m)+' min':m<48*60?Math.floor(m/60)+' h '+String(Math.round(m%60)).padStart(2,'0')+' min':(m/1440).toFixed(1)+' days';
+function localT(r,m){const t=new Date(Date.parse(r.launch_utc.replace('Z',':00Z'))+m*60000+CF.site.timezone_hours*3600000);
+  return t.toISOString().slice(11,16)+(m>=600?' '+t.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}):'')}
+function covForm(){
+  const mk=(el,fields,obj,presets,nameKey,kind)=>{const g=document.getElementById(el);
+    g.innerHTML=`<label>Preset<select data-p="1">${presets.map(p=>`<option${p.name===COV[nameKey]?' selected':''}>${p.name}</option>`).join('')}<option${COV[nameKey]==='Custom'?' selected':''}>Custom</option></select></label>`+
+      fields.map(([k,l])=>`<label>${l}<input type="number" step="any" data-k="${k}" value="${obj()[k]}"></label>`).join('');
+    g.querySelector('select').onchange=e=>{const p=presets.find(x=>x.name===e.target.value);COV[nameKey]=e.target.value;if(p){COV[kind]={...p};covForm()}covRender()};
+    g.querySelectorAll('input').forEach(inp=>inp.oninput=()=>{const v=parseFloat(inp.value);if(!isFinite(v))return;COV[kind][inp.dataset.k]=v;COV[nameKey]='Custom';
+      g.querySelector('select').value='Custom';clearTimeout(window._ct);window._ct=setTimeout(covRender,120)});};
+  mk('covK',K_FIELDS,()=>COV.k,K_PRESETS,'kName','k');mk('covC',C_FIELDS,()=>COV.c,C_PRESETS,'cName','c');}
+function covInit(){
+  covForm();
+  document.querySelectorAll('#covPanel [data-src]').forEach(b=>b.onclick=()=>{COV.src=b.dataset.src;COV.t=null;render();fit()});
+  const cb=(id,k)=>{const e=document.getElementById(id);e.checked=COV[k];e.onchange=()=>{COV[k]=e.checked;if(k==='cutStop')COV.t=null;covRender()}};
+  cb('covCut','cutStop');cb('covShowK','showK');cb('covShowC','showC');
+  document.getElementById('covT').oninput=e=>{COV.t=+e.target.value;covRender()};
+  document.getElementById('covAddSt').onclick=()=>{COV.adding=true;document.getElementById('covAddSt').textContent='Click the map to place it…';map.getContainer().style.cursor='crosshair'};
+  document.getElementById('covClrSt').onclick=()=>{COV.extra=[];covRender()};
+  map.on('click',e=>{if(!COV.adding||mode!=='coverage')return;COV.adding=false;map.getContainer().style.cursor='';
+    document.getElementById('covAddSt').textContent='+ Add a ground station: click the map';
+    COV.extra.push({name:'Station '+(COV.extra.length+1),lat:+e.latlng.lat.toFixed(4),lon:+e.latlng.lng.toFixed(4),height_m:CF.site.ground_m+COV.k.rx_height_m});covRender()});}
+function swath(tr,tEnd,c){ // camera strip imaged so far: quads between track points, narrow side across track (worst case for a turning payload)
+  const g=CF.site.ground_m,polys=[];let area=0;
+  for(let i=1;i<tr.length&&tr[i-1].t<tEnd;i++){let a=tr[i-1],b=tr[i].t>tEnd?covAt(tr,tEnd):tr[i];
+    const hm=(a.h+b.h)/2-g;if(hm<=50)continue;const f=footprint(c,hm);if(c.max_gsd_m>0&&f.gsd>c.max_gsd_m)continue;
+    const w=Math.min(f.W,f.H)/2,ky=KMD,kx=KMD*Math.cos(a.lat*Math.PI/180);const dx=(b.lon-a.lon)*kx,dy=(b.lat-a.lat)*ky,L=Math.hypot(dx,dy);if(L<1e-3)continue;
+    const nx=-dy/L*w,ny=dx/L*w;polys.push([[a.lat+ny/ky,a.lon+nx/kx],[b.lat+ny/ky,b.lon+nx/kx],[b.lat-ny/ky,b.lon-nx/kx],[a.lat-ny/ky,a.lon-nx/kx]]);area+=L*2*w}
+  return{polys,area}}
+function covRender(){
+  const tr=covTrack(sel),el=document.getElementById('detail');layer.clearLayers();drawRings();
+  document.getElementById('tlBox').innerHTML='';document.getElementById('covSrcB').classList.toggle('on',COV.src==='burst');document.getElementById('covSrcF').classList.toggle('on',COV.src==='float');
+  document.getElementById('covCutL').style.display=COV.src==='float'?'':'none';
+  document.getElementById('mapTitle').textContent='Coverage along the '+(COV.src==='burst'?'burst flight':'floating drift');
+  document.getElementById('profT').textContent='Radio link margin to the ground stations';document.getElementById('evoT').textContent='Altitude and camera ground resolution';
+  if(!tr){el.innerHTML=`<h2>Coverage</h2><p class="sub">${COV.src==='burst'?'Burst paths with altitude and time appear after the next forecast run.':'No floating drift for this day yet.'}</p>`;
+    document.getElementById('mapSub').textContent='';document.getElementById('mapLeg').innerHTML='';return}
+  const T=tr[tr.length-1].t,sl=document.getElementById('covT');sl.max=Math.ceil(T);sl.step=T>600?5:1;
+  if(COV.t==null||COV.key!==sel.date+COV.src){COV.key=sel.date+COV.src;COV.t=COV.src==='burst'?tr.reduce((a,b)=>b.h>a.h?b:a).t:tr[Math.min(1,tr.length-1)].t}
+  COV.t=Math.min(COV.t,T);sl.value=COV.t;
+  const p=covAt(tr,COV.t),k=COV.k,c=COV.c,g=CF.site.ground_m,hAgl=Math.max(p.h-g,0);
+  document.getElementById('covTL').textContent=`+${fmtT(COV.t)} · ${localT(sel,COV.t)} AWST · ${(p.h/1000).toFixed(1)} km altitude`;
+  document.getElementById('mapSub').textContent='Drag the time slider to move the balloon. Blue = radio coverage (darker = stronger), orange = camera footprint now and the ground imaged so far.';
+  document.getElementById('mapLeg').innerHTML=`<span><i class="sw" style="background:${BLACK}"></i>flight path</span><span><i class="sw" style="background:#2e86de;height:10px;opacity:.5"></i>radio coverage (margin ≥ ${k.margin_db} / +10 / +20 dB)</span>`+
+    `<span><i class="sw" style="background:#e67e22;height:10px;opacity:.6"></i>camera footprint / imaged strip</span><span><span class="dot" style="background:${OKC}"></span>station in contact</span><span><span class="dot" style="background:${NOC}"></span>no contact</span>`;
+  pathLine(tr.map(x=>[x.lat,x.lon]),{weight:2});
+  // radio
+  let rK=[0,0,0];if(COV.showK){rK=[0,10,20].map(x=>covRadius(k,p.h,x));
+    [[rK[0],.10],[rK[1],.12],[rK[2],.16]].forEach(([r,o])=>{if(r>0)L_.circle([p.lat,p.lon],{radius:r*1000,color:'#2e86de',weight:1,fillColor:'#2e86de',fillOpacity:o,interactive:false}).addTo(layer)})}
+  const ST=stations().map(st=>{const d=hav(st.lat,st.lon,p.lat,p.lon),L=linkAt(k,p.h,d,st.height_m);const ok=L.el>=k.min_elev_deg&&L.m>=k.margin_db;return{...st,d,...L,ok}});
+  if(COV.showK)ST.forEach(st=>L_.circleMarker([st.lat,st.lon],{radius:7,color:BLACK,weight:2,fillColor:st.ok?OKC:NOC,fillOpacity:1}).addTo(layer)
+    .bindTooltip(`${st.name}: ${st.d.toFixed(0)} km, elevation ${st.el.toFixed(1)}°, margin ${st.m.toFixed(1)} dB`));
+  // camera
+  let F=null,SW={polys:[],area:0};if(COV.showC){F=footprint(c,hAgl);SW=swath(tr,COV.t,c);
+    SW.polys.forEach(q=>L_.polygon(q,{stroke:false,fillColor:'#e67e22',fillOpacity:.28,interactive:false}).addTo(layer));
+    if(hAgl>50){const dy=F.H/2/KMD,dx=F.W/2/(KMD*Math.cos(p.lat*Math.PI/180));
+      L_.rectangle([[p.lat-dy,p.lon-dx],[p.lat+dy,p.lon+dx]],{color:'#d35400',weight:2,fillColor:'#e67e22',fillOpacity:.35}).addTo(layer).bindTooltip(`footprint ${F.W.toFixed(1)} × ${F.H.toFixed(1)} km, ${F.gsd.toFixed(1)} m per pixel`)}}
+  L_.circleMarker([p.lat,p.lon],{radius:8,color:BLACK,weight:3,fillColor:'#fff',fillOpacity:1}).addTo(layer).bindTooltip('balloon now');
+  // detail panel
+  const kv=(a,b,cl='')=>`<div class="${cl}"><span>${a}</span><b>${b??'–'}</b></div>`,f=fmtDate(sel.date);
+  const rLink=Math.pow(10,(linkBudget(k)-k.margin_db-20*Math.log10(k.freq_mhz)-32.44)/20);
+  const rHor=covRadius({...k,tx_dbm:999},p.h,0);
+  const lim=rK[0]<=0?'–':Math.abs(rK[0]-rHor)<1?'terrain / Earth curvature':'link budget';
+  el.innerHTML=`<h2>${f.dow} ${f.dd} · ${COV.src==='burst'?'burst flight':'floating flight at '+sel.drift.float_km+' km'}</h2>
+   <p class="sub">+${fmtT(COV.t)} after the ${sel.launch_local} launch · ${(p.h/1000).toFixed(1)} km altitude</p>
+   ${COV.showK?`<p class="small" style="margin:8px 0 4px"><b style="color:var(--txt)">${COV.kName}</b></p><div class="out">${kv('Coverage radius',rK[0]>0?Math.round(rK[0])+' km':'none','big')}${kv('Limited by',lim)}
+     ${kv('Max range from budget',Math.round(rLink)+' km')}${kv('Horizon at '+k.min_elev_deg+'°',Math.round(rHor)+' km')}${kv('+10 dB radius',Math.round(rK[1])+' km')}${kv('+20 dB radius',Math.round(rK[2])+' km')}</div>
+     <table><tr><th>Ground station</th><th>Distance</th><th>Elevation</th><th>Margin</th></tr>${ST.map(st=>`<tr><td>${st.name}</td><td>${st.d.toFixed(0)} km</td><td>${st.el.toFixed(1)}°</td><td style="color:${st.ok?OKC:NOC};font-weight:600">${st.m.toFixed(1)} dB${st.el<k.min_elev_deg?' (below horizon)':''}</td></tr>`).join('')}</table>`:''}
+   ${COV.showC&&F?`<p class="small" style="margin:14px 0 4px"><b style="color:var(--txt)">${COV.cName}</b></p><div class="out">${kv('Footprint now',hAgl>50?F.W.toFixed(1)+' × '+F.H.toFixed(1)+' km':'on the ground','big')}
+     ${kv('Ground pixel',hAgl>50?F.gsd.toFixed(1)+' m':'–')}${kv('Useful now',hAgl<=50?'–':c.max_gsd_m>0&&F.gsd>c.max_gsd_m?'no (pixel > '+c.max_gsd_m+' m)':'yes')}${kv('Ground imaged so far','≈ '+Math.round(SW.area).toLocaleString('en-AU')+' km²')}</div>
+     <p class="small">Footprint drawn north-up; a turning payload rotates it. The imaged strip assumes the narrow side across the track (worst case) and leaves out parts of the flight where a pixel is coarser than ${c.max_gsd_m} m.</p>`:''}
+   <p class="small" style="margin-top:10px">Radio: free-space loss, 4/3-Earth radio horizon, no terrain shadowing or antenna patterns. Ground stations: the launch site${(CV.ground_stations||[]).length?', config.yaml stations':''}${COV.extra.length?' and the ones you added':''}.</p>`;
+  // charts along the whole flight
+  const N=Math.min(240,Math.max(60,tr.length*4)),ts=[...Array(N+1)].map((_,i)=>T*i/N),pts=ts.map(t=>covAt(tr,t));
+  const pal=['#2e86de','#8e44ad','#16a085','#c0392b','#7f8c8d'];
+  if(covChartA)covChartA.destroy();if(profChart){profChart.destroy();profChart=null}
+  document.getElementById('profS').textContent=`Margin above the receiver's sensitivity; dashed = the ${k.margin_db} dB you want to keep. Gaps = balloon below the station's horizon.`;
+  covChartA=new Chart(document.getElementById('prof'),{type:'line',data:{labels:ts.map(t=>fmtT(t)),datasets:[...stations().map((st,i)=>({label:st.name,borderColor:pal[i%5],pointRadius:0,borderWidth:2,spanGaps:false,
+      data:pts.map(q=>{const L=linkAt(k,q.h,hav(st.lat,st.lon,q.lat,q.lon),st.height_m);return L.el>=k.min_elev_deg?+L.m.toFixed(1):null})})),
+      {label:'required',data:ts.map(()=>k.margin_db),borderColor:'#888',borderDash:[6,5],pointRadius:0,borderWidth:1}]},
+    options:{animation:false,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#c9c8c3',filter:i=>i.text!=='required'}}},scales:{x:{ticks:{color:'#8d8c88',maxTicksLimit:8},grid:{color:'#222'}},y:{title:{display:true,text:'dB',color:'#8d8c88'},ticks:{color:'#8d8c88'},grid:{color:'#222'}}}}});
+  if(covChartB)covChartB.destroy();if(evoChart){evoChart.destroy();evoChart=null}
+  document.getElementById('evoSub').textContent='Ground pixel of the camera pointing straight down (lower = sharper).';
+  covChartB=new Chart(document.getElementById('evo'),{type:'line',data:{labels:ts.map(t=>fmtT(t)),datasets:[
+      {label:'altitude, km',data:pts.map(q=>+(q.h/1000).toFixed(2)),borderColor:'#c9c8c3',pointRadius:0,borderWidth:2,yAxisID:'y'},
+      {label:'ground pixel, m',data:pts.map(q=>q.h-g>50?+footprint(c,q.h-g).gsd.toFixed(2):null),borderColor:'#e67e22',pointRadius:0,borderWidth:2,yAxisID:'y1'}]},
+    options:{animation:false,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#c9c8c3'}}},scales:{x:{ticks:{color:'#8d8c88',maxTicksLimit:8},grid:{color:'#222'}},
+      y:{position:'left',title:{display:true,text:'altitude, km',color:'#8d8c88'},ticks:{color:'#8d8c88'},grid:{color:'#222'}},
+      y1:{position:'right',title:{display:true,text:'ground pixel, m',color:'#e67e22'},ticks:{color:'#e67e22'},grid:{display:false}}}}});
+}
+function render(){strip();if(mode==='coverage'){covRender();return}
+  if(covChartA){covChartA.destroy();covChartA=null}if(covChartB){covChartB.destroy();covChartB=null}
+  document.getElementById('profT').textContent='Wind profile at launch';document.getElementById('profS').textContent='Model winds above the launch site; shaded band = floating altitudes';
+  document.getElementById('evoT').textContent='How the forecast for this day has changed';drawMap();detail();evo();prof()}
 function fit(){const s=CF.site;let pts=[[s.lat,s.lon]];
+  if(mode==='coverage'){const tr=covTrack(sel);if(tr){pts=pts.concat(tr.map(x=>[x.lat,x.lon]));map.fitBounds(L_.latLngBounds(pts).pad(0.35),{maxZoom:9});return}}
   if(mode==='burst')pts=pts.concat(days.map(r=>[r.landing_lat,r.landing_lon]));
   else{const R_=FCF.max_range_km/111.32;pts.push([s.lat-R_,s.lon-R_*1.2],[s.lat+R_,s.lon+R_*1.2]);}
   map.fitBounds(L_.latLngBounds(pts).pad(mode==='burst'?0.25:0.08),{maxZoom:9});}
 document.querySelectorAll('.tab[data-mode]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab[data-mode]').forEach(x=>x.classList.remove('on'));b.classList.add('on');mode=b.dataset.mode;
-  modeUI();if(mode==='float')selH=null;render();if(map)fit();});
-function modeUI(){['settings','calc'].forEach(id=>document.getElementById(id).style.display=mode==='burst'?'':'none')}
+  modeUI();if(mode!=='burst')selH=null;render();if(map)fit();});
+function modeUI(){['settings','calc'].forEach(id=>document.getElementById(id).style.display=mode==='burst'?'':'none');document.getElementById('covPanel').style.display=mode==='coverage'?'':'none'}
 function siteTabs(){const el=document.getElementById('siteTabs');el.innerHTML='';const keys=Object.keys(SITES);if(keys.length<2){el.style.display='none';return}
   keys.forEach(k=>{const b=document.createElement('button');b.className='tab'+(k===SK?' on':'');b.textContent=SITES[k].site.name.replace(/ Airport$/,'');b.onclick=()=>useSite(k);el.appendChild(b);});}
 function useSite(k){if(!SITES[k]||k===SK)return;SK=k;try{localStorage.setItem('site',k)}catch(e){}
@@ -417,7 +560,7 @@ document.getElementById('foot').innerHTML=`Forecast: ${FC?FC.model:'–'}; winds
  Days 8–16 come from a single long-range model run: use them to spot promising periods, not to plan a recovery.`;
 initCalc();
 siteTabs();modeUI();
-if(days.length){sel=days.find(r=>r.burst_status==='go')||days[0];initMap();initSettings();
+if(days.length){sel=days.find(r=>r.burst_status==='go')||days[0];initMap();covInit();initSettings();
   fit();}
 </script>
 </body>

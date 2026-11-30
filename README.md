@@ -18,6 +18,14 @@ After every GFS model run (4× a day: about **01:20, 07:20, 13:20 and 19:20 AWST
   All three heights are flown, and the site shows the one that can float longest. GOOD means at least 24 h of float, FAIR 6–24 h. The launch weather limits from burst mode apply too: marginal weather caps the day at FAIR, and NO-GO weather makes it NO-GO. Floating is forecast-only (no history cards).
 - **📈 How each day's forecast has changed:** every run is saved, so you can watch a date's prediction settle as the day gets closer.
 
+## Coverage (radio link and cameras)
+
+The **COVERAGE** tab follows a day's predicted burst flight or floating drift. Drag the time slider to move the balloon. The page shows:
+- **Radio link:** the area on the ground where the balloon can be received, with darker blue for a stronger signal. It uses the link budget (power, antenna gains, receiver sensitivity, losses and the margin you want to keep) and the radio horizon over the curved Earth, with a minimum elevation angle for the ground antenna. The ground station table and chart show the link margin to the launch site, any stations in `config.yaml`, and stations you add by clicking the map.
+- **Camera or sensor pointing straight down:** the footprint on the ground now, the size of one pixel on the ground, and the strip imaged so far. Parts of the flight where a pixel is coarser than your limit are left out of the strip.
+
+The defaults are generic examples in `coverage:` in `config.yaml`: LoRa 915 MHz, APRS 145 MHz, a 2.4 GHz video link, a 640×512 thermal camera and a 12 MP RGB camera. Change any number on the page to try your own equipment, or add permanent presets in `config.yaml`. The model doesn't include terrain shadowing, antenna patterns or payload rotation (the footprint is drawn north-up).
+
 ## No-landing zones
 
 The landing (burst) or cut-down landing (floating) is **NO-GO** inside any of these zones, which are drawn in red on the map:

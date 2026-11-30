@@ -80,6 +80,54 @@ forecast:
   float_box: {north: -22, south: -41, west: 105, east: 128}   # wide area for the floating drift
   float_stride: 2              # use every 2nd GFS point there (0.5 deg)
 
+# COVERAGE tab: radio coverage and camera footprints along the predicted flights.
+# These are generic examples - every number can also be changed on the page (not saved there; change them here).
+coverage:
+  comms:
+    - name: LoRa 915 MHz telemetry (example)
+      freq_mhz: 915
+      tx_dbm: 20               # transmit power at the balloon
+      tx_gain_dbi: 2.15        # balloon antenna (dipole)
+      rx_gain_dbi: 8           # ground antenna (small Yagi)
+      rx_sens_dbm: -137        # receiver sensitivity (SX1276, SF12, 125 kHz)
+      losses_db: 3             # cables, connectors, polarisation
+      margin_db: 10            # margin to keep for fading
+      min_elev_deg: 2          # the ground antenna can't see below this (terrain, trees)
+      rx_height_m: 2           # ground antenna height
+    - name: APRS 145.175 MHz (example)
+      freq_mhz: 145.175
+      tx_dbm: 37
+      tx_gain_dbi: 0
+      rx_gain_dbi: 3
+      rx_sens_dbm: -118
+      losses_db: 2
+      margin_db: 10
+      min_elev_deg: 2
+      rx_height_m: 10
+    - name: 2.4 GHz video link (example)
+      freq_mhz: 2400
+      tx_dbm: 27
+      tx_gain_dbi: 2
+      rx_gain_dbi: 24          # tracking dish
+      rx_sens_dbm: -90
+      losses_db: 3
+      margin_db: 10
+      min_elev_deg: 2
+      rx_height_m: 2
+  cameras:
+    - name: Thermal 640x512, 50 deg lens (example)
+      hfov_deg: 50             # horizontal field of view
+      px_h: 640                # pixels across
+      px_v: 512                # pixels down
+      max_gsd_m: 30            # largest useful ground pixel; coarser parts of the flight are not counted
+    - name: RGB 12 MP, 63 deg lens (example)
+      hfov_deg: 63
+      px_h: 4056
+      px_v: 3040
+      max_gsd_m: 5
+  ground_stations: []          # the launch site is always included. Add more, e.g.:
+  #  - {name: Home base, lat: -31.95, lon: 115.86, height_m: 10}
+
 map:
   custom_tiles_url: ''
   custom_tiles_attribution: ''
