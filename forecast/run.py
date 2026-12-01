@@ -90,16 +90,15 @@ def second_model(cfg, cycle, SITES, plans, upper, out_sites, terr):
         return None
     try:
         src = ec.get('source', 'aws')
-        ecyc = ecmwf.latest_cycle(src)
-        off = (cycle - ecyc).total_seconds() / 3600            # GFS hour + off = ECMWF step
-        windows = [(d['fh'] + off - 0.1, d['fh'] + off + 3.6) for ds in plans.values() for d in ds]
-        steps = ecmwf.steps_for(windows)
-        print(f'ECMWF run {ecyc:%Y-%m-%d %HZ}: {len(steps)} steps')
-        got = ecmwf.download(ecyc, steps, cfg['forecast']['box'], os.path.join(ROOT, '.cache', 'ecmwf'), src)
-        if not got:
-            print('  ECMWF: no data, skipped')
+        windows = [(d['fh'] - 0.1, d['fh'] + 3.6) for ds in plans.values() for d in ds]     # GFS hours
+        print('ECMWF (second model):', flush=True)
+        res = ecmwf.fetch_with_budget(cycle, windows, cfg['forecast']['box'], os.path.join(ROOT, '.cache', 'ecmwf'),
+                                      src, int(ec.get('time_budget_min', 15) * 60))
+        if not res:
+            print('  ECMWF: no data this run, GFS only')
             return None
-        la, lo, levels, fields = got
+        ecyc, off, (la, lo, levels, fields) = res
+        print(f'  ECMWF run {ecyc:%Y-%m-%d %HZ}: {len(fields)} steps available', flush=True)
         ss = sorted(fields)
         We = model.Winds([s - off for s in ss], la, lo, *[np.stack([fields[s][k] for s in ss]) for k in range(3)])
         h0, h1 = [x * 1000 for x in ec.get('blend_km', [18, 20])]

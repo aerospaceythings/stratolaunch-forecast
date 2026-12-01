@@ -38,6 +38,8 @@ jobs:
           key: ecmwf-${{ github.run_id }}
           restore-keys: ecmwf-
       - name: Run forecast
+        env:
+          PYTHONUNBUFFERED: '1'      # progress and errors appear in the log straight away
         run: python -m forecast.run ${{ github.event_name == 'schedule' && '--new-cycle-only' || '' }}
       - name: Keep ECMWF downloads for the next run
         if: always()

@@ -99,7 +99,7 @@ def fake_ecmwf(monkey):
     from forecast import ecmwf
     from datetime import timedelta
     ecmwf.latest_cycle = lambda source='aws': monkey - timedelta(hours=6)
-    def dl(cycle, steps, box, cache_dir, source='aws'):
+    def dl(cycle, steps, box, cache_dir, source='aws', offline=False):
         L = ecmwf.LEVELS; la = np.arange(box['south'], box['north'] + 0.01, 0.25); lo = np.arange(box['west'], box['east'] + 0.01, 0.25)
         out = {}
         for s in steps:

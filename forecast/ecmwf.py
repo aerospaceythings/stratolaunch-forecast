@@ -8,7 +8,7 @@ Downloads go through ECMWF's `ecmwf-opendata` client, which fetches only the req
 Each field is global, so it is cropped to the forecast box right away and kept in .cache/ecmwf/<run>.npz;
 later runs of the daily job reuse it until ECMWF publishes a new run.
 """
-import glob, os, time
+import glob, json, os, time
 from datetime import datetime, timedelta, timezone
 import numpy as np
 
@@ -59,7 +59,7 @@ def _crop(path, box):
     return out
 
 
-def download(cycle, steps, box, cache_dir, source='aws'):
+def download(cycle, steps, box, cache_dir, source='aws', offline=False):
     """Cropped u, v, gh for the requested steps. -> lats, lons, levels (hPa, descending pressure),
     {step: (U, V, GH)} each (L, ny, nx). Steps already in the cache are not downloaded again."""
     os.makedirs(cache_dir, exist_ok=True)
@@ -70,12 +70,13 @@ def download(cycle, steps, box, cache_dir, source='aws'):
     npz = os.path.join(cache_dir, f'{tag}.npz')
     have = dict(np.load(npz)) if os.path.exists(npz) else {}
     missing = [s for s in steps if f'u_{s}' not in have]
-    if missing:
+    if missing and not offline:
         from ecmwf.opendata import Client
         c = Client(source=source)
         tmp = os.path.join(cache_dir, f'tmp_{tag}.grib2')
         for k in range(0, len(missing), 8):                             # a few steps per request
             chunk = missing[k:k + 8]
+            t0 = time.time()
             for attempt in range(3):
                 try:
                     c.retrieve(date=cycle.strftime('%Y%m%d'), time=cycle.hour, stream='oper', type='fc',
@@ -86,14 +87,55 @@ def download(cycle, steps, box, cache_dir, source='aws'):
                         raise
                     print(f'  ECMWF download retry ({e})')
                     time.sleep(10 * (attempt + 1))
+            print(f'  ECMWF steps {chunk[0]}-{chunk[-1]} h fetched in {time.time() - t0:.0f} s', flush=True)
+            t0 = time.time()
             for st, (lats, lons, f) in _crop(tmp, box).items():
                 have['lats'], have['lons'] = lats, lons
                 for p in PARAMS:
                     have[f'{p}_{st}'] = np.stack([f[(p, L)] for L in LEVELS])
+            mb = os.path.getsize(tmp) / 1e6
             os.remove(tmp)
-            print(f'  ECMWF steps {chunk[0]}-{chunk[-1]} h downloaded', flush=True)
-        np.savez_compressed(npz, **have)
+            np.savez_compressed(npz, **have)                              # keep progress if a later chunk fails
+            print(f'  ECMWF steps {chunk[0]}-{chunk[-1]} h: {mb:.0f} MB, cropped in {time.time() - t0:.0f} s', flush=True)
     got = {s: (have[f'u_{s}'], have[f'v_{s}'], have[f'gh_{s}']) for s in steps if f'u_{s}' in have}
     if not got:
         return None
     return have['lats'], have['lons'], np.array(LEVELS), got
+
+
+def _prefetch(gfs_cycle_iso, windows, box, cache_dir, source, meta_path):
+    """Child process: find the newest run, work out the steps, download. Writes meta_path when it knows the run."""
+    t0 = time.time()
+    print('  ECMWF: looking for the newest run...', flush=True)
+    cyc = latest_cycle(source)
+    gfs_cycle = datetime.fromisoformat(gfs_cycle_iso)
+    off = (gfs_cycle - cyc).total_seconds() / 3600
+    steps = steps_for([(a + off, b + off) for a, b in windows])
+    with open(meta_path, 'w') as f:
+        json.dump(dict(cycle=cyc.isoformat(), steps=steps, off=off), f)
+    print(f'  ECMWF run {cyc:%Y-%m-%d %HZ} found in {time.time() - t0:.0f} s; {len(steps)} steps needed', flush=True)
+    download(cyc, steps, box, cache_dir, source)
+
+
+def fetch_with_budget(gfs_cycle, windows, box, cache_dir, source='aws', budget_s=900):
+    """Run the download in a separate process and stop it after budget_s seconds, so a slow server can never
+    hold up the GFS forecast. -> (ECMWF run, offset hours, cached data) or None. Uses whatever was downloaded."""
+    import multiprocessing as mp
+    os.makedirs(cache_dir, exist_ok=True)
+    meta = os.path.join(cache_dir, 'meta.json')
+    if os.path.exists(meta):
+        os.remove(meta)
+    p = mp.get_context('fork').Process(target=_prefetch, args=(gfs_cycle.isoformat(), windows, box, cache_dir, source, meta))
+    p.start()
+    p.join(budget_s)
+    if p.is_alive():
+        p.terminate(); p.join(10)
+        print(f'  ECMWF: stopped after {budget_s // 60} min (slow server); using what was downloaded', flush=True)
+    elif p.exitcode != 0:
+        print(f'  ECMWF: download failed (exit code {p.exitcode}); using what was downloaded', flush=True)
+    if not os.path.exists(meta):
+        return None
+    m = json.load(open(meta))
+    cyc = datetime.fromisoformat(m['cycle'])
+    got = download(cyc, m['steps'], box, cache_dir, source, offline=True)
+    return (cyc, m['off'], got) if got else None
