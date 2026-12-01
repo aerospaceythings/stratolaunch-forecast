@@ -20,7 +20,7 @@ After every GFS model run (4× a day: about **01:20, 07:20, 13:20 and 19:20 AWST
 
 ## Coverage (radio link and cameras)
 
-The **COVERAGE** tab follows a day's predicted burst flight or floating drift. Drag the time slider to move the balloon. The page shows:
+Click **📡 Coverage** above the map, in either BURST FLIGHT or FLOATING FLIGHT, to follow the selected day's flight. Drag the slider on the map, or press ▶ to play the flight. Results and equipment settings appear next to the map, and the charts below show the whole flight. Click the button again to turn it off. The page shows:
 - **Radio link:** the area on the ground where the balloon can be received, with darker blue for a stronger signal. It uses the link budget (power, antenna gains, receiver sensitivity, losses and the margin you want to keep) and the radio horizon over the curved Earth, with a minimum elevation angle for the ground antenna. The ground station table and chart show the link margin to the launch site, any stations in `config.yaml`, and stations you add by clicking the map.
 - **Camera or sensor pointing straight down:** the footprint on the ground now, the size of one pixel on the ground, and the strip imaged so far. Parts of the flight where a pixel is coarser than your limit are left out of the strip.
 
