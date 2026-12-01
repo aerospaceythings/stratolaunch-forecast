@@ -94,11 +94,29 @@ def fake_download_float(cycle, hours, box, cache_dir, pause=0):
     return out
 
 
+def fake_ecmwf(monkey):
+    """ECMWF stand-in: same synthetic atmosphere with a slightly stronger westerly, so the two models differ a bit."""
+    from forecast import ecmwf
+    from datetime import timedelta
+    ecmwf.latest_cycle = lambda source='aws': monkey - timedelta(hours=6)
+    def dl(cycle, steps, box, cache_dir, source='aws'):
+        L = ecmwf.LEVELS; la = np.arange(box['south'], box['north'] + 0.01, 0.25); lo = np.arange(box['west'], box['east'] + 0.01, 0.25)
+        out = {}
+        for s in steps:
+            z = np.array([7200 * np.log(1013 / p) for p in L])[:, None, None] * np.ones((len(L), len(la), len(lo)))
+            u = 35 * np.exp(-((z - 12000) / 4000) ** 2) + 10 + (s % 48) / 12
+            v = 3 * np.sin(z / 4000 + s / 24) + 1.5
+            out[s] = (u.astype('f4'), v.astype('f4'), z.astype('f4'))
+        return la, lo, np.array(L), out
+    ecmwf.download = dl
+
+
 if __name__ == '__main__':
     gfs.download = fake_download
     gfs.download_float = fake_download_float
     cfg = yaml.safe_load(open(os.path.join(ROOT, 'config.yaml')))
     cyc = datetime(2026, 11, 9, 0, tzinfo=timezone.utc)
+    fake_ecmwf(cyc)
     out = run.run(cfg, cyc, int(sys.argv[1]) if len(sys.argv) > 1 else 16)
     run.save(out)
     site.build(ROOT, cfg)

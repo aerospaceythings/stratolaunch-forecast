@@ -83,6 +83,39 @@ class Winds:
         return np.interp(h, H, u), np.interp(h, H, v)
 
 
+class Blend:
+    """Winds from `low` (e.g. ECMWF) up to h0, from `high` (GFS) above h1, mixed linearly in between."""
+
+    def __init__(self, low, high, h0=18000.0, h1=20000.0):
+        self.low, self.high, self.h0, self.h1 = low, high, h0, h1
+
+    def at(self, t, lat, lon, h):
+        if h <= self.h0:
+            return self.low.at(t, lat, lon, h)
+        if h >= self.h1:
+            return self.high.at(t, lat, lon, h)
+        w = (h - self.h0) / (self.h1 - self.h0)
+        a, b = self.low.at(t, lat, lon, h), self.high.at(t, lat, lon, h)
+        return (1 - w) * a[0] + w * b[0], (1 - w) * a[1] + w * b[1]
+
+
+def second_model_check(r, e, c, avoid, agree_km, name='ECMWF'):
+    """Compare the second model's landing with the main one. Returns a check dict or None.
+    marginal if the second model's landing breaks a landing rule, or the two landings are far apart."""
+    if e is None:
+        return None
+    if e['over_ocean']:
+        return dict(check='model', level='marginal', text=f'{name} lands over the ocean')
+    zn = zone_hit(avoid, e['landing_lat'], e['landing_lon'])
+    if zn:
+        return dict(check='model', level='marginal', text=f'{name} lands in {zn}')
+    if e['landing_km'] > c['max_landing_km']:
+        return dict(check='model', level='marginal', text=f'{name} lands {e["landing_km"]:.0f} km away')
+    if e['diff_km'] > agree_km:
+        return dict(check='model', level='marginal', text=f'models differ by {e["diff_km"]:.0f} km')
+    return dict(check='model', level='go', text=f'{name} agrees (within {e["diff_km"]:.0f} km)')
+
+
 def rho(h):
     """Air density, US Standard Atmosphere 1976 (0-51 km), kg/m3."""
     h = min(max(float(h), -500.0), 51000.0)

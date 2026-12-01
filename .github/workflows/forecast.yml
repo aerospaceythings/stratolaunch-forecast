@@ -31,8 +31,20 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: pip install -r requirements.txt
+      - name: Restore ECMWF downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/ecmwf
+          key: ecmwf-${{ github.run_id }}
+          restore-keys: ecmwf-
       - name: Run forecast
         run: python -m forecast.run ${{ github.event_name == 'schedule' && '--new-cycle-only' || '' }}
+      - name: Keep ECMWF downloads for the next run
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/ecmwf
+          key: ecmwf-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save history to the repo
         run: |
           git config user.name "forecast-bot"

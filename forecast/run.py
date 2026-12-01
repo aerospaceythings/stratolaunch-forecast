@@ -5,7 +5,7 @@ import numpy as np
 import yaml
 from scipy.interpolate import RegularGridInterpolator as RGI
 
-from . import gfs, model, sun, site
+from . import gfs, model, sun, site, ecmwf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, 'data')
@@ -67,10 +67,69 @@ def run(cfg, cycle=None, ndays=None):
         print(f'{s["name"]}:')
         T = model.Terrain(terr[0], terr[1], terr[2], s['ground_m']) if terr else None
         out_sites[s['key']] = dict(site=s, days=fly_site(cfg, s, cycle, plans[s['key']], upper, sfc, T))
+    ec_cycle = second_model(cfg, cycle, SITES, plans, upper, out_sites, terr)
     export_winds(upper, cycle)
     floating(cfg, cycle, [(s, plans[s['key']], out_sites[s['key']]['days']) for s in SITES], terr)
     return dict(cycle=cycle.strftime('%Y-%m-%dT%HZ'), generated=datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%MZ'),
-                model='NOAA GFS 0.25°', flight=fl, sites=out_sites)
+                model='NOAA GFS 0.25°', flight=fl, sites=out_sites,
+                ecmwf_cycle=ec_cycle.strftime('%Y-%m-%dT%HZ') if ec_cycle else None)
+
+
+def gfs_winds(upper, hs):
+    """model.Winds from GFS upper-air files for the given forecast hours."""
+    la, lo = upper[hs[0]][:2]
+    common = sorted(set.intersection(*[set(upper[h][2].tolist()) for h in hs]), reverse=True)
+    idx = {h: [upper[h][2].tolist().index(lv) for lv in common] for h in hs}
+    return model.Winds(hs, la, lo, *[np.stack([upper[h][k][idx[h]] for h in hs]) for k in (3, 4, 5)])
+
+
+def second_model(cfg, cycle, SITES, plans, upper, out_sites, terr):
+    """ECMWF IFS burst trajectories (troposphere from ECMWF, stratosphere from GFS). Never breaks the run."""
+    ec = (cfg['forecast'].get('ecmwf') or {})
+    if not ec.get('enabled', True):
+        return None
+    try:
+        src = ec.get('source', 'aws')
+        ecyc = ecmwf.latest_cycle(src)
+        off = (cycle - ecyc).total_seconds() / 3600            # GFS hour + off = ECMWF step
+        windows = [(d['fh'] + off - 0.1, d['fh'] + off + 3.6) for ds in plans.values() for d in ds]
+        steps = ecmwf.steps_for(windows)
+        print(f'ECMWF run {ecyc:%Y-%m-%d %HZ}: {len(steps)} steps')
+        got = ecmwf.download(ecyc, steps, cfg['forecast']['box'], os.path.join(ROOT, '.cache', 'ecmwf'), src)
+        if not got:
+            print('  ECMWF: no data, skipped')
+            return None
+        la, lo, levels, fields = got
+        ss = sorted(fields)
+        We = model.Winds([s - off for s in ss], la, lo, *[np.stack([fields[s][k] for s in ss]) for k in range(3)])
+        h0, h1 = [x * 1000 for x in ec.get('blend_km', [18, 20])]
+        for s in SITES:
+            T = model.Terrain(terr[0], terr[1], terr[2], s['ground_m']) if terr else None
+            pmap = {d['date'].isoformat(): d for d in plans[s['key']]}
+            for r in out_sites[s['key']]['days']:
+                d = pmap[r['date']]
+                t_ec = d['fh'] + off
+                if t_ec < ss[0] or t_ec + 3.5 > ss[-1]:
+                    continue
+                hs = [h for h in d['hours'] if h in upper]
+                W = model.Blend(We, gfs_winds(upper, hs), h0, h1)
+                (llat, llon), _, dur, path = model.fly(W, d['fh'], s['lat'], s['lon'], s['ground_m'], cfg['flight'], terrain=T)
+                L, brg = model.dist_km(s['lat'], s['lon'], llat, llon)
+                e = dict(landing_lat=round(llat, 4), landing_lon=round(llon, 4), landing_km=round(L, 1),
+                         landing_dir=model.compass(brg), over_ocean=model.over_ocean(llat, llon), flight_min=round(dur),
+                         diff_km=round(model.dist_km(r['landing_lat'], r['landing_lon'], llat, llon)[0], 1),
+                         path=[p[:2] for p in path])
+                r['ecmwf'] = e
+                chk = model.second_model_check(r, e, cfg['burst_mode'], cfg.get('avoid_zones'), ec.get('agree_km', 25))
+                if chk:
+                    r['burst_checks'].append(chk)
+                    r['burst_status'] = model.worst(r['burst_checks'])
+            n = sum('ecmwf' in r for r in out_sites[s['key']]['days'])
+            print(f'  {s["key"]}: ECMWF trajectories for {n} days')
+        return ecyc
+    except Exception as e:
+        print(f'  ECMWF skipped ({type(e).__name__}: {e})')
+        return None
 
 
 def fly_site(cfg, s, cycle, days, upper, sfc, terrain=None):
@@ -207,10 +266,12 @@ def save(out):
     if hist and all(isinstance(v, list) for v in hist.values()):      # old single-site format
         hist = {'northam': hist}
     keep = ('lead_days', 'burst_status', 'landing_km', 'landing_dir', 'landing_lat', 'landing_lon', 'fog',
-            'wind10_kmh', 'jet_kmh', 'float_status', 'band_min_ms', 'steering_arc_deg', 'float_safe_h', 'float_best_km')
+            'wind10_kmh', 'jet_kmh', 'float_status', 'band_min_ms', 'steering_arc_deg', 'float_safe_h', 'float_best_km',
+            'ecmwf_km')
     for key, v in out['sites'].items():
         h = hist.setdefault(key, {})
         for r in v['days']:
+            r['ecmwf_km'] = r['ecmwf']['landing_km'] if r.get('ecmwf') else None
             lst = [e for e in h.get(r['date'], []) if e['run'] != out['cycle']]
             lst.append(dict(run=out['cycle'], **{k: r.get(k) for k in keep}))
             h[r['date']] = sorted(lst, key=lambda e: e['run'])

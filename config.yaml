@@ -77,6 +77,11 @@ forecast:
   box: {north: -28.5, south: -34.8, west: 113.5, east: 122.0}      # covers both sites' burst landings
   era5_box: {north: -28.5, south: -34.8, west: 113.5, east: 120.8} # history window (kept fixed so downloads stay compatible)
   max_days: 16
+  ecmwf:                       # second model for burst flights (ECMWF IFS open data, CC-BY-4.0)
+    enabled: true
+    source: aws                # aws | azure | google | ecmwf (same data, different servers)
+    blend_km: [18, 20]         # ECMWF below 18 km, GFS above 20 km (ECMWF open data has no levels 50-10 hPa)
+    agree_km: 25               # landings further apart than this = MARGINAL ("models differ")
   float_box: {north: -22, south: -41, west: 105, east: 128}   # wide area for the floating drift
   float_stride: 2              # use every 2nd GFS point there (0.5 deg)
 
