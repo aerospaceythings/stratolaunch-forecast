@@ -5,15 +5,18 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - run: |
-          N=https://nomads.ncep.noaa.gov/pub/data/nccf/com
-          D=$(date -u -d '-12 hours' +%Y%m%d)
-          echo "== gfs 1p00 listing"; curl -s $N/gfs/prod/gfs.$D/00/atmos/ | grep -o 'gfs.t00z.pgrb2.1p00.f[0-9]*' | sort -u | tr '\n' ' ' | head -c 3000; echo
-          echo "== gfs 1p00 f384 idx 200-300mb"; curl -s $N/gfs/prod/gfs.$D/00/atmos/gfs.t00z.pgrb2.1p00.f384.idx | grep -E ':(UGRD|VGRD|HGT|TMP|RH):(200|250|300) mb' 
-          echo "== gefs dir"; curl -s $N/gens/prod/gefs.$D/00/atmos/ | grep -o 'href="[^"]*"' | head -20
-          echo "== gefs pgrb2ap5 listing sample"; curl -s $N/gens/prod/gefs.$D/00/atmos/pgrb2ap5/ | grep -o 'gep01.t00z.pgrb2a.0p50.f[0-9]*' | sort -u | tr '\n' ' ' | head -c 3000; echo
-          echo "== gefs p01 f384 idx"; curl -s $N/gens/prod/gefs.$D/00/atmos/pgrb2ap5/gep01.t00z.pgrb2a.0p50.f384.idx | grep -E ':(UGRD|VGRD|HGT):' | head -40
-          echo "== gefs s3"; curl -s "https://noaa-gefs-pds.s3.amazonaws.com/gefs.$D/00/atmos/pgrb2ap5/gep01.t00z.pgrb2a.0p50.f240.idx" | grep -E ':(UGRD|VGRD):(200|250|300) mb'
-          echo "== gfs s3"; curl -s "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.$D/00/atmos/gfs.t00z.pgrb2.1p00.f240.idx" | grep -E ':(UGRD|VGRD):(250) mb'
-          echo "== gefs filter"; curl -s -o /tmp/g.grb "https://nomads.ncep.noaa.gov/cgi-bin/filter_gefs_atmos_0p50a.pl?dir=%2Fgefs.$D%2F00%2Fatmos%2Fpgrb2ap5&file=gep01.t00z.pgrb2a.0p50.f240&var_UGRD=on&lev_250_mb=on" -w '%{http_code} %{size_download}\n'
+          C="curl -s -m 30"
+          D=$(date -u -d '-14 hours' +%Y%m%d)
+          G=https://noaa-gfs-bdp-pds.s3.amazonaws.com; E=https://noaa-gefs-pds.s3.amazonaws.com
+          echo "date $D"
+          echo "== gfs 1p00 keys"; $C "$G/?list-type=2&prefix=gfs.$D/00/atmos/gfs.t00z.pgrb2.1p00.f&max-keys=1000" | grep -o 'pgrb2.1p00.f[0-9]*<' | sort -u | tr '\n' ' ' | head -c 2500; echo
+          echo "== gfs 1p00 f384 idx 200-300"; $C "$G/gfs.$D/00/atmos/gfs.t00z.pgrb2.1p00.f384.idx" | grep -E ':(UGRD|VGRD|HGT|TMP|RH):(200|250|300) mb:'
+          echo "== gefs prefixes"; $C "$E/?list-type=2&prefix=gefs.$D/00/atmos/&delimiter=/" | grep -o '<Prefix>[^<]*' | head
+          echo "== gefs pgrb2ap5 p01 keys"; $C "$E/?list-type=2&prefix=gefs.$D/00/atmos/pgrb2ap5/gep01.t00z.pgrb2a.0p50.f&max-keys=1000" | grep -o '0p50.f[0-9]*<' | sort -u | tr '\n' ' ' | head -c 2500; echo
+          echo "== gefs p01 f384 idx winds"; $C "$E/gefs.$D/00/atmos/pgrb2ap5/gep01.t00z.pgrb2a.0p50.f384.idx" | grep -E ':(UGRD|VGRD|HGT):' 
+          echo "== gefs pgrb2bp5 p01 f240 idx winds 200-300"; $C "$E/gefs.$D/00/atmos/pgrb2bp5/gep01.t00z.pgrb2b.0p50.f240.idx" | grep -E ':(UGRD|VGRD):(200|250|300) mb:'
+          echo "== gec00 exists"; $C -o /dev/null -w '%{http_code}\n' "$E/gefs.$D/00/atmos/pgrb2ap5/gec00.t00z.pgrb2a.0p50.f240.idx"
+          echo "== gfs sfc idx f006"; $C "$G/gfs.$D/00/atmos/gfs.t00z.pgrb2.0p25.f006.idx" | grep -E ':(RH|TMP|CLWMR|ICMR|UGRD|VGRD):(500|600|700|800|850|900) mb:' | head -40
