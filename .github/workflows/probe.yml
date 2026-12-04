@@ -1,0 +1,19 @@
+name: probe
+on:
+  push:
+    branches: [probe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          N=https://nomads.ncep.noaa.gov/pub/data/nccf/com
+          D=$(date -u -d '-12 hours' +%Y%m%d)
+          echo "== gfs 1p00 listing"; curl -s $N/gfs/prod/gfs.$D/00/atmos/ | grep -o 'gfs.t00z.pgrb2.1p00.f[0-9]*' | sort -u | tr '\n' ' ' | head -c 3000; echo
+          echo "== gfs 1p00 f384 idx 200-300mb"; curl -s $N/gfs/prod/gfs.$D/00/atmos/gfs.t00z.pgrb2.1p00.f384.idx | grep -E ':(UGRD|VGRD|HGT|TMP|RH):(200|250|300) mb' 
+          echo "== gefs dir"; curl -s $N/gens/prod/gefs.$D/00/atmos/ | grep -o 'href="[^"]*"' | head -20
+          echo "== gefs pgrb2ap5 listing sample"; curl -s $N/gens/prod/gefs.$D/00/atmos/pgrb2ap5/ | grep -o 'gep01.t00z.pgrb2a.0p50.f[0-9]*' | sort -u | tr '\n' ' ' | head -c 3000; echo
+          echo "== gefs p01 f384 idx"; curl -s $N/gens/prod/gefs.$D/00/atmos/pgrb2ap5/gep01.t00z.pgrb2a.0p50.f384.idx | grep -E ':(UGRD|VGRD|HGT):' | head -40
+          echo "== gefs s3"; curl -s "https://noaa-gefs-pds.s3.amazonaws.com/gefs.$D/00/atmos/pgrb2ap5/gep01.t00z.pgrb2a.0p50.f240.idx" | grep -E ':(UGRD|VGRD):(200|250|300) mb'
+          echo "== gfs s3"; curl -s "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.$D/00/atmos/gfs.t00z.pgrb2.1p00.f240.idx" | grep -E ':(UGRD|VGRD):(250) mb'
+          echo "== gefs filter"; curl -s -o /tmp/g.grb "https://nomads.ncep.noaa.gov/cgi-bin/filter_gefs_atmos_0p50a.pl?dir=%2Fgefs.$D%2F00%2Fatmos%2Fpgrb2ap5&file=gep01.t00z.pgrb2a.0p50.f240&var_UGRD=on&lev_250_mb=on" -w '%{http_code} %{size_download}\n'
