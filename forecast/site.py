@@ -21,10 +21,15 @@ def build(root, cfg):
                    config=dict(burst=cfg['burst_mode'], float=cfg['float_mode'], site=cfg['site'], sites=model.sites(cfg), flight=cfg['flight'],
                                avoid=cfg.get('avoid_zones') or [], map=cfg.get('map') or {},
                                coverage=cfg.get('coverage') or {},
-                               ecmwf_agree=(cfg['forecast'].get('ecmwf') or {}).get('agree_km', 25)))
+                               ecmwf_agree=(cfg['forecast'].get('ecmwf') or {}).get('agree_km', 25),
+                               pico=cfg.get('pico') or {}))
     tpl = open(os.path.join(root, 'forecast', 'template.html'), encoding='utf-8').read()
     html = tpl.replace('/*__DATA__*/null', json.dumps(payload, separators=(',', ':')).replace('</', '<\\/'))
     os.makedirs(os.path.join(root, 'site'), exist_ok=True)
     with open(os.path.join(root, 'site', 'index.html'), 'w', encoding='utf-8') as f:
         f.write(html)
+    ps = os.path.join(data, 'pico_season.json')                         # loaded by the page when needed
+    if os.path.exists(ps):
+        import shutil
+        shutil.copy(ps, os.path.join(root, 'site', 'pico_season.json'))
     print('site/index.html written')

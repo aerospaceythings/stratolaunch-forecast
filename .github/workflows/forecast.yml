@@ -21,7 +21,9 @@ concurrency:
 jobs:
   forecast:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
+    outputs:
+      skip: ${{ steps.run.outputs.skip }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -38,9 +40,30 @@ jobs:
           key: ecmwf-${{ github.run_id }}
           restore-keys: ecmwf-
       - name: Run forecast
+        id: run
         env:
           PYTHONUNBUFFERED: '1'      # progress and errors appear in the log straight away
         run: python -m forecast.run ${{ github.event_name == 'schedule' && '--new-cycle-only' || '' }}
+      - name: Restore the last picoballoon plan
+        if: steps.run.outputs.skip != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/pico
+          key: pico-${{ github.run_id }}
+          restore-keys: pico-
+      - name: Picoballoon planner (GFS + GEFS ensemble)
+        if: steps.run.outputs.skip != 'true'
+        continue-on-error: true      # never holds up the burst and floating forecasts
+        timeout-minutes: 20
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: python -m forecast.pico_live
+      - name: Keep the picoballoon plan
+        if: steps.run.outputs.skip != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/pico
+          key: pico-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Keep ECMWF downloads for the next run
         if: always()
         uses: actions/cache/save@v4
@@ -48,6 +71,7 @@ jobs:
           path: .cache/ecmwf
           key: ecmwf-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save history to the repo
+        if: steps.run.outputs.skip != 'true'
         run: |
           git config user.name "forecast-bot"
           git config user.email "forecast-bot@users.noreply.github.com"
@@ -57,11 +81,13 @@ jobs:
           git pull --rebase -X theirs || { git checkout --theirs data && git add data && GIT_EDITOR=true git rebase --continue; }
           git push
       - uses: actions/upload-pages-artifact@v4
+        if: steps.run.outputs.skip != 'true'
         with:
           path: site
 
   deploy:
     needs: forecast
+    if: needs.forecast.outputs.skip != 'true'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -137,3 +137,24 @@ coverage:
 map:
   custom_tiles_url: ''
   custom_tiles_attribution: ''
+
+pico:                          # PICOBALLOON tab: foil balloon + solar tracker, aiming for a lap around the globe
+  enabled: true
+  site: northam
+  launch_hours_local: [8, 14]  # launch slots each day
+  days_ahead: 7
+  levels_hpa: [300, 250, 200]  # ~9.2 / 10.4 / 11.8 km; all flown with GFS
+  main_hpa: 250                # the level flown by the 31-member GEFS ensemble
+  ens_days: 25                 # ensemble tracks are flown this long (GEFS 00Z runs reach 35 days)
+  lap_days_goal: 16            # a "good" slot laps within this many days
+  good_p: 0.5                  # GOOD: at least this share of ensemble members lap within the goal...
+  max_risk: 0.3                # ...and at most this share enters the storm belt or the polar region
+  fair_p: 0.2                  # FAIR: at least this share laps within the goal (or most get 3/4 of the way)
+  tropics_lat: -20             # north of this = tropical storm belt (deep convection, icing)
+  polar_lat: -60               # south of this = polar region (cold, long nights in winter)
+  max_wind_kmh: 20             # launch limits for a foil balloon
+  max_gust_kmh: 30
+  max_rain_mmh: 0.1
+  max_cape: 500
+  icing_rh: 90                 # humidity (%) between 0 and -20 C on the climb: NO-GO at or above this...
+  icing_rh_marginal: 80        # ...MARGINAL at or above this

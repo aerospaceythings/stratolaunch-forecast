@@ -293,8 +293,10 @@ def main():
             cyc = gfs.latest_cycle()
             lp = os.path.join(DATA, 'latest.json')
             if os.path.exists(lp) and json.load(open(lp)).get('cycle') == cyc.strftime('%Y-%m-%dT%HZ'):
-                print(f'GFS {cyc:%Y-%m-%d %HZ} already processed - nothing new, keeping the current forecast')
-                site.build(ROOT, cfg)
+                print(f'GFS {cyc:%Y-%m-%d %HZ} already processed - nothing new, keeping the current forecast and website')
+                if os.environ.get('GITHUB_OUTPUT'):                # later steps (and the deploy) are skipped
+                    with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+                        f.write('skip=true\n')
                 return
         save(run(cfg, cyc, a.days))
     site.build(ROOT, cfg)

@@ -96,7 +96,7 @@ footer{color:var(--mute);font-size:12px;margin-top:28px;line-height:1.6}
 <header><span></span><div class="meta" id="meta"></div></header>
 <h1>Launch forecast</h1>
 <p class="lede" id="lede"></p>
-<div class="tabbar"><div class="tabs"><button class="tab on" data-mode="burst">BURST FLIGHT</button><button class="tab" data-mode="float">FLOATING FLIGHT</button></div>
+<div class="tabbar"><div class="tabs"><button class="tab on" data-mode="burst">BURST FLIGHT</button><button class="tab" data-mode="float">FLOATING FLIGHT</button><button class="tab" data-mode="pico">PICOBALLOON</button></div>
 <div class="tabs" id="siteTabs"></div></div>
 <details class="panel" id="settings"><summary>Flight settings <span class="small" id="setSummary" style="font-weight:400"></span></summary>
   <div class="sliders">
@@ -558,18 +558,22 @@ function covDrawCharts(tr,T){
       y1:{position:'right',title:{display:true,text:'ground pixel, m',color:'#e67e22'},ticks:{color:'#e67e22'},grid:{display:false}}}}});
   [covChartA,covChartB].forEach(ch=>{ch.$T=T;ch.$now=COV.t;ch.update('none')});
 }
-function render(){strip();if(COV.on){detail();covRender();return}covCharts=null;covStop();
+function render(){if(mode==='pico'){picoRender();return}picoDestroy();strip();if(COV.on){detail();covRender();return}covCharts=null;covStop();
   if(covChartA){covChartA.destroy();covChartA=null}if(covChartB){covChartB.destroy();covChartB=null}
   document.getElementById('profT').textContent='Wind profile at launch';document.getElementById('profS').textContent='Model winds above the launch site; shaded band = floating altitudes';
   document.getElementById('evoT').textContent='How the forecast for this day has changed';drawMap();detail();evo();prof()}
-function fit(){const s=CF.site;let pts=[[s.lat,s.lon]];
+function fit(){if(mode==='pico'){picoFit();return}const s=CF.site;let pts=[[s.lat,s.lon]];
   if(COV.on){const tr=covTrack(sel);if(tr){pts=pts.concat(tr.map(x=>[x.lat,x.lon]));map.fitBounds(L_.latLngBounds(pts).pad(0.35),{maxZoom:9});return}}
   if(mode==='burst')pts=pts.concat(days.map(r=>[r.landing_lat,r.landing_lon]));
   else{const R_=FCF.max_range_km/111.32;pts.push([s.lat-R_,s.lon-R_*1.2],[s.lat+R_,s.lon+R_*1.2]);}
   map.fitBounds(L_.latLngBounds(pts).pad(mode==='burst'?0.25:0.08),{maxZoom:9});}
-document.querySelectorAll('.tab[data-mode]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab[data-mode]').forEach(x=>x.classList.remove('on'));b.classList.add('on');mode=b.dataset.mode;
-  modeUI();if(mode!=='burst')selH=null;COV.t=null;render();if(map)fit();});
-function modeUI(){['settings','calc'].forEach(id=>document.getElementById(id).style.display=mode==='burst'?'':'none');}
+document.querySelectorAll('.tab[data-mode]').forEach(b=>b.onclick=async()=>{document.querySelectorAll('.tab[data-mode]').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  const was=mode;mode=b.dataset.mode;if(mode==='pico'){if(COV.on)covToggle(false);await picoLoad()}
+  modeUI();if(mode!=='burst')selH=null;COV.t=null;if(was==='pico'&&mode!=='pico'){ringMode=null;siteMk.setLatLng([CF.site.lat,CF.site.lon]).setTooltipContent(CF.site.name);header()}
+  render();if(map)fit();});
+function modeUI(){['settings','calc'].forEach(id=>document.getElementById(id).style.display=mode==='burst'?'':'none');
+  document.getElementById('covBtn').style.display=mode==='pico'?'none':'';
+  const st_=document.getElementById('siteTabs');if(Object.keys(SITES).length>1)st_.style.display=mode==='pico'?'none':'';}
 function siteTabs(){const el=document.getElementById('siteTabs');el.innerHTML='';const keys=Object.keys(SITES);if(keys.length<2){el.style.display='none';return}
   keys.forEach(k=>{const b=document.createElement('button');b.className='tab'+(k===SK?' on':'');b.textContent=SITES[k].site.name.replace(/ Airport$/,'');b.onclick=()=>useSite(k);el.appendChild(b);});}
 function useSite(k){if(!SITES[k]||k===SK)return;SK=k;try{localStorage.setItem('site',k)}catch(e){}
@@ -580,7 +584,112 @@ function useSite(k){if(!SITES[k]||k===SK)return;SK=k;try{localStorage.setItem('s
 header();
 document.getElementById('foot').innerHTML=`Forecast: ${FC?FC.model:'–'}; winds, fog and rain from the same model run. Second model for burst flights (first ~10 days): ECMWF IFS open data (CC-BY-4.0) below 18 km, blended into GFS above 20 km; MARGINAL when the two landings are more than ${CF.ecmwf_agree||25} km apart or ECMWF's landing breaks a landing rule. Trajectories are a simple ascent-burst-descent model, not a guarantee.
  Fog risk is a heuristic (model visibility, dew-point gap and calm wind). No-landing zones (red on the map, editable in config.yaml) make a landing or cut-down NO-GO. Days 17–30 are history cards: the same dawn launch flown through ERA5 reanalysis winds of the previous 5 years (updated daily). Floating: free drift at a fixed height with no station-keeping, forecast only (16 days); the cut-down check is a parachute descent from that height.
- Days 8–16 come from a single long-range model run: use them to spot promising periods, not to plan a recovery.`;
+ Days 8–16 come from a single long-range model run: use them to spot promising periods, not to plan a recovery.
+ Picoballoon: a foil balloon kept at one pressure level (300/250/200 hPa) and moved by GFS 1° winds (16 days) and the 31-member GEFS ensemble (0.5°, flown on a 1° grid at 250 hPa); the climb is not flown, and icing, storms and leaks are flagged, not modelled. Season study: one 08:00 launch every day of five years, flown 30 days through ERA5 (1.5°). Contains modified Copernicus Climate Change Service information; GFS and GEFS: NOAA.`;
+
+// ---------- PICOBALLOON: launch slots for a round-the-world foil balloon (site/pico.json) + season study (site/pico_season.json)
+let PICO=null,PSEA=null,picoSel=null,picoMonth=null,pChartA=null,pChartB=null,psLevel='250';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const pct=x=>x==null?'–':Math.round(x*100)+'%';
+async function picoLoad(){
+  if(PICO===null){try{const r=await fetch('pico.json',{cache:'no-store'});PICO=r.ok?await r.json():false}catch(e){PICO=false}}
+  if(PSEA===null){try{const r=await fetch('pico_season.json',{cache:'no-store'});PSEA=r.ok?await r.json():false}catch(e){PSEA=false}}
+  if(PICO&&!picoSel)picoSel=PICO.slots.find(x=>x.utc===PICO.best)||PICO.slots[0]||null;}
+function picoDestroy(){if(pChartA){pChartA.destroy();pChartA=null}if(pChartB){pChartB.destroy();pChartB=null}}
+function unwrap(p){const o=[];let off=0,prev=null;for(const q of p){let lon=q[1]+off;if(prev!=null){while(lon-prev>180){off-=360;lon-=360}while(lon-prev<-180){off+=360;lon+=360}}o.push([q[0],lon]);prev=lon}return o}
+const lapIn=(p,days,per)=>{const u=unwrap(p);const n=Math.min(u.length-1,Math.round(days*per));for(let i=1;i<=n;i++)if(Math.abs(u[i][1]-u[0][1])>=360)return true;return false};
+const pStat={good:'good',fair:'fair',poor:'poor',nogo:'nogo'};
+function picoRender(){
+  if(profChart){profChart.destroy();profChart=null}if(evoChart){evoChart.destroy();evoChart=null}
+  const P=PICO;const s=P&&P.site;
+  document.getElementById('meta').textContent=P?`GFS run ${P.gfs_cycle.replace('T',' ')}${P.gefs_cycle?' · GEFS ensemble run '+P.gefs_cycle.replace('T',' '):''} · updated ${P.generated.replace('T',' ')}${P.stale?' · this run failed, showing the previous plan':''}`:'picoballoon plan appears after the next forecast run';
+  document.getElementById('lede').textContent=P?`Foil picoballoon from ${s.name}, floating at about ${P.level_km[P.main]} km (${P.main} hPa) with no altitude control. Each launch slot is flown 16 days with GFS at ${P.levels.map(l=>P.level_km[l]+' km').join(' / ')} and ${P.ens_days} days with the 31-member GEFS ensemble. Goal: a lap around the globe within ${P.goal_days} days.`:'';
+  picoStrip();picoMap();picoDetail();picoCharts();
+  document.getElementById('tlBox').innerHTML='';}
+function picoStrip(){const el=document.getElementById('strip');el.innerHTML='';
+  if(!PICO){el.innerHTML='<div class="small">The picoballoon plan is made by each forecast run; it appears after the next one.</div>';return}
+  PICO.slots.forEach(x=>{const f=fmtDate(x.date),e=x.ens,c=document.createElement('div');
+    c.className='card'+(x.lead_days>5?' low':'')+(picoSel&&picoSel.utc===x.utc&&!picoMonth?' sel':'');
+    const w=x.weather!=='go'?`<br><b style="color:${colour[x.weather]}">launch weather ${x.weather==='nogo'?'NO-GO':'marginal'}</b>`:'';
+    const body=e?`lap ≤ ${PICO.goal_days} d: <b>${pct(e.p_goal)}</b> of runs<br>${e.median?'typical lap '+e.median+' d':'most runs: no lap in '+Math.round(e.horizon_d)+' d'}<br>storm belt ${pct(e.p_tropics)}${e.p_polar>0?' · polar '+pct(e.p_polar):''}`:
+      `GFS: ${x.det[PICO.main].lap_days?'lap in '+x.det[PICO.main].lap_days+' d':Math.round(x.det[PICO.main].lap_frac*100)+'% of a lap in 16 d'}`;
+    c.innerHTML=`<div class="dow">${f.dow} · ${x.local}</div><div class="dd">${f.dd}</div><span class="badge ${pStat[x.status]}">${label[x.status]}</span><div class="small">${body}${w}</div><div class="conf">${x.utc===PICO.best?'★ best slot · ':''}${x.lead_days} d ahead</div>`;
+    c.onclick=()=>{picoSel=x;picoMonth=null;render();picoFit()};el.appendChild(c);});}
+function latLine(lat,txt,col){L_.polyline([[lat,-400],[lat,800]],{color:col,weight:1.5,dashArray:'6 8',opacity:.9,interactive:false}).addTo(layer);
+  L_.marker([lat,(PICO?PICO.site.lon:116)-28],{icon:L_.divIcon({className:'',html:`<span style="font:600 11px Poppins;color:#fff;background:${col};padding:1px 6px;border-radius:4px;white-space:nowrap">${txt}</span>`,iconSize:[150,16],iconAnchor:[0,-2]}),interactive:false}).addTo(layer);}
+function dayTicks(path,per,every){path.forEach((p,i)=>{const d=i/per;if(i>0&&Math.abs(d-Math.round(d))<1e-6&&Math.round(d)%every===0)
+  L_.marker(p,{icon:L_.divIcon({className:'',html:`<span style="font:600 11px Poppins;color:#fff;background:${BLACK};padding:1px 5px;border-radius:4px;white-space:nowrap">+${Math.round(d)} d</span>`,iconSize:[44,16],iconAnchor:[22,-4]}),interactive:false}).addTo(layer)});}
+function picoMap(){if(!map)return;layer.clearLayers();rings.clearLayers();ringMode=null;
+  const P=PICO;if(!P&&!picoMonth)return;
+  const tl=(P||PSEA);const tro=(P&&P.tropics_lat)||-20,pol=(P&&P.polar_lat)||-60;
+  latLine(tro,`${-tro}°S · storm belt to the north`,'#e67e22');latLine(pol,`${-pol}°S · polar region to the south`,'#2e86de');
+  if(P)siteMk.setLatLng([P.site.lat,P.site.lon]).setTooltipContent(P.site.name);
+  if(picoMonth&&PSEA){const sm=PSEA.samples[String(picoMonth)]||[];
+    document.getElementById('mapTitle').textContent=`Past ${MON[picoMonth-1]} launches (${PSEA.years[0]}–${PSEA.years[1]}, ERA5)`;
+    document.getElementById('mapSub').textContent=`The launch on the 15th of ${MON[picoMonth-1]} in each year, flown at 250 hPa until it completes a lap or 30 days pass. Click a launch slot above to return to the forecast.`;
+    const cols=['#b8a4ff','#5fd39a','#f0b44c','#ef6b6b','#2e86de'];
+    document.getElementById('mapLeg').innerHTML=sm.map((x,i)=>`<span><i class="sw" style="background:${cols[i%5]}"></i>${x.date.slice(0,4)}: ${x.lap_days?'lap in '+x.lap_days+' d':'no lap in 30 d'}</span>`).join('');
+    sm.forEach((x,i)=>{const u=unwrap(x.path);L_.polyline(u,{color:'#fff',weight:5,opacity:.6}).addTo(layer);L_.polyline(u,{color:cols[i%5],weight:3}).addTo(layer).bindTooltip(`${x.date}: ${x.lap_days?'lap in '+x.lap_days+' days':'no lap within 30 days'}`)});
+    return}
+  const r=picoSel;if(!r)return;const e=r.ens,main=String(P.main);
+  document.getElementById('mapTitle').textContent=`Around the world from ${P.site.name} · ${fmtDate(r.date).dow} ${fmtDate(r.date).dd} ${r.local}`;
+  document.getElementById('mapSub').textContent=`Black: GFS at ${P.level_km[main]} km (${main} hPa), ticks every 2 days; grey dashed: GFS at the other heights; thin lines: the 31 GEFS ensemble runs for ${P.ens_days} days (purple = laps within ${P.goal_days} days). The map repeats sideways, so a lap carries on into the next copy of the world.`;
+  document.getElementById('mapLeg').innerHTML=`<span><i class="sw" style="background:${BLACK};border:1px solid #fff"></i>GFS ${P.level_km[main]} km</span><span><i class="sw" style="background:#7f8c8d"></i>GFS ${P.levels.filter(l=>String(l)!==main).map(l=>P.level_km[l]+' km').join(' / ')}</span><span><i class="sw" style="background:#b8a4ff"></i>ensemble: lap ≤ ${P.goal_days} d</span><span><i class="sw" style="background:#9aa0a6"></i>ensemble: slower</span><span><i class="sw" style="background:#e67e22"></i>storm belt edge</span><span><i class="sw" style="background:#2e86de"></i>polar edge</span>`;
+  if(e)e.paths.forEach(p=>{const ok=lapIn(p,P.goal_days,2);L_.polyline(unwrap(p),{color:ok?'#9b8ad6':'#9aa0a6',weight:1.5,opacity:ok?.75:.45,interactive:false}).addTo(layer)});
+  P.levels.forEach(l=>{if(String(l)===main)return;L_.polyline(unwrap(r.det[l].path),{color:'#7f8c8d',weight:2,dashArray:'6 6'}).addTo(layer).bindTooltip(`GFS at ${P.level_km[l]} km: ${r.det[l].lap_days?'lap in '+r.det[l].lap_days+' d':Math.round(r.det[l].lap_frac*100)+'% of a lap in '+r.det[l].days+' d'}`)});
+  const u=unwrap(r.det[main].path);pathLine(u,{}).bindTooltip(`GFS at ${P.level_km[main]} km`);dayTicks(u,4,2);
+  if(r.det[main].lap_days){const i=Math.round(r.det[main].lap_days*4);const q=u[Math.min(i,u.length-1)];L_.circleMarker(q,{radius:8,color:BLACK,weight:3,fillColor:'#5fd39a',fillOpacity:1}).addTo(layer).bindTooltip(`lap complete after ${r.det[main].lap_days} days`)}}
+function picoFit(){if(!map)return;let pts=[];const P=PICO;
+  if(picoMonth&&PSEA)(PSEA.samples[String(picoMonth)]||[]).forEach(x=>pts=pts.concat(unwrap(x.path)));
+  else if(P&&picoSel){pts=unwrap(picoSel.det[String(P.main)].path);if(picoSel.ens)picoSel.ens.paths.forEach(p=>pts=pts.concat(unwrap(p).filter((_,i)=>i%4===0)))}
+  if(!pts.length){map.setView([-30,120],2);return}
+  const la=pts.map(p=>p[0]),lo=pts.map(p=>p[1]);map.fitBounds([[Math.max(-75,Math.min(...la)),Math.min(...lo)],[Math.min(20,Math.max(...la)),Math.max(...lo)]],{padding:[20,20],maxZoom:4});}
+function picoDetail(){const el=document.getElementById('detail');const P=PICO;
+  const kv=(k,v,c='')=>`<div class="${c}"><span>${k}</span><b>${v??'–'}</b></div>`;
+  if(picoMonth&&PSEA){const L=psLevel,m=(PSEA.months[L]||[]).find(x=>x.month===picoMonth);if(!m){el.innerHTML='';return}
+    el.innerHTML=`<h2>${MON[picoMonth-1]} launches · what past years looked like</h2><p class="sub">Every day of ${MON[picoMonth-1]} ${PSEA.years[0]}–${PSEA.years[1]} launched at ${PSEA.launch_local} and flown for ${PSEA.days} days at ${PSEA.level_km[L]} km (${L} hPa) through ERA5 reanalysis winds: ${m.n} flights. Not a forecast: a guide to the season.</p>
+     <div class="out">${kv('Lap within 16 days',pct(m.lap16),'big')}${kv('Lap within 30 days',pct(m.lap30),'big')}${kv('Typical lap',m.median?m.median+' d':'none in 30 d')}${kv('Middle half of laps',m.p25?m.p25+'–'+m.p75+' d':null)}
+     ${kv('Time in the storm belt',pct(m.tropics))}${kv('Time in the polar region',pct(m.polar))}${kv('Heading east',pct(m.east))}</div>
+     <p class="small">Time shares are counted until the lap is complete (or 30 days). Storm belt = north of 20°S, polar region = south of 60°S.</p>`;return}
+  if(!P){el.innerHTML='<p class="small">No picoballoon plan yet.</p>';return}
+  const r=picoSel;if(!r){el.innerHTML='<p class="small">Pick a launch slot.</p>';return}
+  const f=fmtDate(r.date),e=r.ens,pc=CF.pico||{};
+  const checks=r.checks.map(c=>`<li><span class="dot" style="background:${colour[c.level]}"></span>${c.text}</li>`).join('');
+  const rows=P.levels.map(l=>{const d=r.det[l];return`<tr><td>${String(l)===String(P.main)?'<b>'+P.level_km[l]+' km</b>':P.level_km[l]+' km'} (${l} hPa)</td><td>${d.lap_days?'<b>'+d.lap_days+' d</b>':Math.round(d.lap_frac*100)+'% in '+d.days+' d'}</td><td>${d.lat_max}° to ${d.lat_min}°</td><td>${pct(d.tropics)} / ${pct(d.polar)}</td></tr>`}).join('');
+  el.innerHTML=`<h2>${f.dow} ${f.dd} · launch ${r.local} AWST</h2><p class="sub">${r.lead_days} days ahead · ${e?'31 ensemble runs flown for '+e.horizon_d+' days':'no ensemble this run'} · foil balloon at a fixed pressure level, no altitude control</p>
+   <span class="badge ${pStat[r.status]}">${label[r.status]}</span>
+   <p class="small" style="margin:12px 0 4px">Launch weather at ${P.site.name}:</p><ul class="checks">${checks}</ul>
+   ${e?`<div class="out">${kv('Lap within '+P.goal_days+' days',pct(e.p_goal)+' of runs','big')}${kv('Lap within '+Math.round(e.horizon_d)+' days',pct(e.p_lap)+' of runs')}
+   ${kv('Typical lap',e.median?e.median+' d':'more than '+Math.round(e.horizon_d)+' d')}${kv('Middle half of runs',e.p25&&e.p75?e.p25+'–'+e.p75+' d':e.p25?e.p25+' d or more':null)}
+   ${kv('Lap done after 16 days',Math.round(e.progress16*100)+'% (typical)')}${kv('Runs entering the storm belt',pct(e.p_tropics))}${kv('Runs reaching the polar region',pct(e.p_polar))}</div>`:''}
+   <table><tr><th>GFS height</th><th>Lap</th><th>Latitude range</th><th>Storm belt / polar time</th></tr>${rows}</table>
+   <p class="small" style="margin-top:12px">GOOD = at least ${pct(pc.good_p)} of ensemble runs lap within ${P.goal_days} days and at most ${pct(pc.max_risk)} enter the storm belt (north of ${-P.tropics_lat}°S) or the polar region (south of ${-P.polar_lat}°S); FAIR = at least ${pct(pc.fair_p)} lap in time, or most get three quarters of the way. Marginal launch weather caps a slot at FAIR; NO-GO launch weather (wind, gusts, rain, storms, or a humid layer between 0 and −20 °C where a slow-climbing foil balloon would ice up) makes it NO-GO.</p>`;}
+function picoCharts(){picoDestroy();
+  document.getElementById('profT').textContent='Lap progress, every ensemble run';
+  document.getElementById('evoT').textContent='Season: chance of a lap by launch month';
+  const P=PICO,r=picoSel;const ax={ticks:{color:'#8d8c88'},grid:{color:'#222'}};
+  if(P&&r){const ds=[];
+    if(r.ens)r.ens.paths.forEach((p,i)=>{const u=unwrap(p);ds.push({label:i?'':'ensemble runs',data:u.map((q,k)=>({x:k/2,y:Math.abs(q[1]-u[0][1])/3.6})),borderColor:lapIn(p,P.goal_days,2)?'rgba(155,138,214,.6)':'rgba(154,160,166,.35)',borderWidth:1,pointRadius:0,showLine:true})});
+    const u=unwrap(r.det[String(P.main)].path);ds.push({label:'GFS '+P.level_km[P.main]+' km',data:u.map((q,k)=>({x:k/4,y:Math.abs(q[1]-u[0][1])/3.6})),borderColor:'#f3f2ee',borderWidth:3,pointRadius:0,showLine:true});
+    ds.push({label:'lap',data:[{x:0,y:100},{x:P.ens_days,y:100}],borderColor:'#5fd39a',borderDash:[6,5],borderWidth:1.5,pointRadius:0,showLine:true});
+    ds.push({label:'goal',data:[{x:P.goal_days,y:0},{x:P.goal_days,y:140}],borderColor:'#f0b44c',borderDash:[3,4],borderWidth:1.5,pointRadius:0,showLine:true});
+    document.getElementById('profS').textContent=`How far round the globe each run gets (100% = one lap). Dashed: one lap (green) and the ${P.goal_days}-day goal (amber).`;
+    pChartA=new Chart(document.getElementById('prof'),{type:'scatter',data:{datasets:ds},options:{animation:false,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#c9c8c3',filter:i=>!!i.text}},tooltip:{enabled:false}},
+      scales:{x:{...ax,min:0,max:P.ens_days,title:{display:true,text:'days after launch',color:'#8d8c88'}},y:{...ax,min:0,suggestedMax:120,title:{display:true,text:'% of a lap',color:'#8d8c88'}}}}});}
+  else document.getElementById('profS').textContent='';
+  const sub=document.getElementById('evoSub');
+  if(!PSEA){sub.textContent='The 5-year season study has not finished yet; it appears here once it has.';return}
+  const M=PSEA.months[psLevel]||[];
+  sub.innerHTML=`Every day of ${PSEA.years[0]}–${PSEA.years[1]} launched at ${PSEA.launch_local} through ERA5 winds. Height: `+PSEA.levels.map(l=>`<a href="#" data-l="${l}" style="${String(l)===psLevel?'font-weight:700;color:var(--txt)':''}">${PSEA.level_km[l]} km</a>`).join(' · ')+'. Click a month to see past tracks.';
+  sub.querySelectorAll('a[data-l]').forEach(a=>a.onclick=ev=>{ev.preventDefault();psLevel=a.dataset.l;picoCharts();if(picoMonth)picoDetail()});
+  const cur=picoSel?new Date(picoSel.date+'T00:00:00').getMonth()+1:null;
+  pChartB=new Chart(document.getElementById('evo'),{data:{labels:MON,datasets:[
+      {type:'bar',label:'lap ≤ 16 d',data:M.map(m=>Math.round(m.lap16*100)),backgroundColor:M.map(m=>m.month===picoMonth||(!picoMonth&&m.month===cur)?'#b8a4ff':'rgba(184,164,255,.55)'),yAxisID:'y'},
+      {type:'bar',label:'lap ≤ 30 d',data:M.map(m=>Math.round(m.lap30*100)),backgroundColor:'rgba(125,122,146,.55)',yAxisID:'y'},
+      {type:'line',label:'typical lap, days',data:M.map(m=>m.median),borderColor:'#f0b44c',pointRadius:3,yAxisID:'y1',spanGaps:true}]},
+    options:{animation:false,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},onClick:(ev,els)=>{if(!els.length)return;const m=els[0].index+1;setTimeout(()=>{picoMonth=m;picoStrip();picoMap();picoDetail();picoCharts();picoFit()},0)},
+      plugins:{legend:{labels:{color:'#c9c8c3',boxWidth:12}}},scales:{x:ax,y:{...ax,min:0,max:100,title:{display:true,text:'% of launches',color:'#8d8c88'}},
+      y1:{position:'right',min:0,suggestedMax:30,ticks:{color:'#f0b44c'},grid:{display:false},title:{display:true,text:'days',color:'#f0b44c'}}}}});}
 initCalc();
 siteTabs();modeUI();
 if(days.length){sel=days.find(r=>r.burst_status==='go')||days[0];initMap();covInit();initSettings();

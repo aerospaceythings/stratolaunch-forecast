@@ -26,6 +26,26 @@ Click **📡 Coverage** above the map, in either BURST FLIGHT or FLOATING FLIGHT
 
 The defaults are generic examples in `coverage:` in `config.yaml`: LoRa 915 MHz, APRS 145 MHz, a 2.4 GHz video link, a 640×512 thermal camera and a 12 MP RGB camera. Change any number on the page to try your own equipment, or add permanent presets in `config.yaml`. The model doesn't include terrain shadowing, antenna patterns or payload rotation (the footprint is drawn north-up).
 
+## Picoballoon (round the world)
+
+The PICOBALLOON tab plans a launch for a foil picoballoon (a party balloon with a solar tracker) that floats at
+about 9–12 km in the subtropical jet, aiming for a lap around the globe.
+
+- **Launch slots**: 08:00 and 14:00 local for the next 7 days (`pico` in `config.yaml`).
+- **Launch weather** from GFS over the site: wind, gusts, rain, storms (CAPE) and icing cloud on the climb
+  (humidity in the layer between 0 and −20 °C, where a slow foil balloon picks up ice).
+- **Tracks**: each slot is flown at a fixed pressure level through GFS 1° (300/250/200 hPa, 16 days) and through
+  the 31-member GEFS ensemble (250 hPa, 25 days; GEFS 00Z runs reach 35 days). The card shows the share of
+  ensemble runs that lap within 16 days, the typical lap time, and how many runs stray into the storm belt
+  (north of 20°S) or the polar region (south of 60°S).
+- **Season**: `forecast/pico_season.py` launches every day of 2021–2025 through ERA5 and flies each balloon
+  30 days; the chart shows the chance of a lap by launch month, and clicking a month draws past tracks.
+  It runs once (workflow "Picoballoon season study") and again whenever its code changes.
+
+Data come from NOAA's open buckets on AWS (only the needed GRIB messages are downloaded). Simplifications: the
+balloon stays on one pressure level (real foil balloons sink a little at night), the climb is not flown, and
+icing, storms and leaks are flagged, not modelled.
+
 ## No-landing zones
 
 The landing (burst) or cut-down landing (floating) is **NO-GO** inside any of these zones, which are drawn in red on the map:
