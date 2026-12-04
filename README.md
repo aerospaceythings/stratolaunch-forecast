@@ -31,7 +31,8 @@ The defaults are generic examples in `coverage:` in `config.yaml`: LoRa 915 MHz,
 The PICOBALLOON tab plans a launch for a foil picoballoon (a party balloon with a solar tracker) that floats at
 about 9–12 km in the subtropical jet, aiming for a lap around the globe.
 
-- **Launch slots**: 08:00 and 14:00 local for the next 7 days (`pico` in `config.yaml`).
+- **Launch slots**: 08:00 and 14:00 local for the next 7 days (`pico` in `config.yaml`). The plan is made once a
+  day (the 19:20 AWST run) and by any run started by hand; the other runs reuse it.
 - **Launch weather** from GFS over the site: wind, gusts, rain, storms (CAPE) and icing cloud on the climb
   (humidity in the layer between 0 and −20 °C, where a slow foil balloon picks up ice).
 - **Tracks**: each slot is flown at a fixed pressure level through GFS 1° (300/250/200 hPa, 16 days) and through
@@ -40,7 +41,7 @@ about 9–12 km in the subtropical jet, aiming for a lap around the globe.
   (north of 20°S) or the polar region (south of 60°S).
 - **Season**: `forecast/pico_season.py` launches every day of 2021–2025 through ERA5 and flies each balloon
   30 days; the chart shows the chance of a lap by launch month, and clicking a month draws past tracks.
-  It runs once (workflow "Picoballoon season study") and again whenever its code changes.
+  It is a one-off: run the workflow "Picoballoon season study" by hand if the model changes.
 
 Data come from NOAA's open buckets on AWS (only the needed GRIB messages are downloaded). Simplifications: the
 balloon stays on one pressure level (real foil balloons sink a little at night), the climb is not flown, and

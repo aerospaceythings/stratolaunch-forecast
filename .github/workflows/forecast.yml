@@ -7,7 +7,8 @@ on:
     - cron: '20 5,11,17,23 * * *'
   workflow_dispatch:           # "Run workflow" button in the Actions tab
   push:
-    paths: ['config.yaml', 'forecast/**', '.github/workflows/**']
+    branches: [main]
+    paths: ['config.yaml', 'forecast/**', '.github/workflows/forecast.yml']
 
 permissions:
   contents: write
@@ -57,7 +58,14 @@ jobs:
         timeout-minutes: 20
         env:
           PYTHONUNBUFFERED: '1'
-        run: python -m forecast.pico_live
+        run: |
+          # once a day (the 19:20 AWST run, when the day's long GEFS run is out) or when started by hand;
+          # the other runs reuse that day's plan
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "$(date -u +%H)" = "11" ] || [ ! -f .cache/pico/pico.json ]; then
+            python -m forecast.pico_live
+          else
+            mkdir -p site && cp .cache/pico/pico.json site/pico.json && echo "picoballoon: reusing today's plan"
+          fi
       - name: Keep the picoballoon plan
         if: steps.run.outputs.skip != 'true'
         uses: actions/cache/save@v4

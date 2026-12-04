@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 site/index.html
 site/winds.json
+site/*.json

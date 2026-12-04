@@ -1,10 +1,7 @@
 name: Picoballoon season study
 
 on:
-  workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['forecast/pico.py', 'forecast/pico_season.py', '.github/workflows/pico-season.yml']
+  workflow_dispatch:          # one-off study: run it by hand from the Actions tab if the model changes
 
 permissions:
   contents: write
