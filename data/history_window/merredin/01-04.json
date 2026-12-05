@@ -1,0 +1,128 @@
+{
+"date": "01-04",
+"target_year": 2027,
+"flight": "5.0/5.0/33.5/0951aefe",
+"site": "merredin",
+"source": "ERA5 reanalysis",
+"years": {
+"2022": {
+"landing_km": 49.0,
+"landing_bearing": 74,
+"landing_dir": "ENE",
+"landing_lat": -31.3994,
+"landing_lon": 118.8155,
+"landing_over_ocean": false,
+"wind10_kmh": 18.3,
+"gust_kmh": 31.6,
+"rain_mmh": 0.0,
+"cape": 0,
+"daylight_after_landing_h": 11.8,
+"jet_kmh": 110,
+"band_min_ms": 2.21,
+"steering_arc_deg": 160,
+"fog": "low",
+"burst_status": "marginal",
+"reasons": [
+"gusts 32 km/h"
+],
+"float_status": "good"
+},
+"2023": {
+"landing_km": 38.2,
+"landing_bearing": 72,
+"landing_dir": "ENE",
+"landing_lat": -31.4158,
+"landing_lon": 118.7023,
+"landing_over_ocean": false,
+"wind10_kmh": 21.3,
+"gust_kmh": 36.6,
+"rain_mmh": 0.0,
+"cape": 0,
+"daylight_after_landing_h": 11.8,
+"jet_kmh": 148,
+"band_min_ms": 5.58,
+"steering_arc_deg": 99,
+"fog": "low",
+"burst_status": "marginal",
+"reasons": [
+"launch wind 21 km/h",
+"gusts 37 km/h"
+],
+"float_status": "poor"
+},
+"2024": {
+"landing_km": 93.3,
+"landing_bearing": 302,
+"landing_dir": "WNW",
+"landing_lat": -31.0824,
+"landing_lon": 117.4839,
+"landing_over_ocean": false,
+"wind10_kmh": 22.3,
+"gust_kmh": 38.8,
+"rain_mmh": 0.0,
+"cape": 0,
+"daylight_after_landing_h": 11.8,
+"jet_kmh": 45,
+"band_min_ms": 4.81,
+"steering_arc_deg": 31,
+"fog": "low",
+"burst_status": "marginal",
+"reasons": [
+"launch wind 22 km/h",
+"gusts 39 km/h"
+],
+"float_status": "poor"
+},
+"2025": {
+"landing_km": 117.2,
+"landing_bearing": 84,
+"landing_dir": "E",
+"landing_lat": -31.4097,
+"landing_lon": 119.5474,
+"landing_over_ocean": false,
+"wind10_kmh": 16.9,
+"gust_kmh": 31.0,
+"rain_mmh": 0.0,
+"cape": 0,
+"daylight_after_landing_h": 11.8,
+"jet_kmh": 162,
+"band_min_ms": 2.09,
+"steering_arc_deg": 127,
+"fog": "low",
+"burst_status": "marginal",
+"reasons": [
+"gusts 31 km/h"
+],
+"float_status": "fair"
+},
+"2026": {
+"landing_km": 55.4,
+"landing_bearing": 319,
+"landing_dir": "NW",
+"landing_lat": -31.148,
+"landing_lon": 117.9371,
+"landing_over_ocean": false,
+"wind10_kmh": 12.4,
+"gust_kmh": 20.7,
+"rain_mmh": 0.0,
+"cape": 0,
+"daylight_after_landing_h": 11.8,
+"jet_kmh": 56,
+"band_min_ms": 3.81,
+"steering_arc_deg": 97,
+"fog": "low",
+"burst_status": "go",
+"reasons": [],
+"float_status": "poor"
+}
+},
+"summary": {
+"n": 5,
+"go": 1,
+"marginal": 4,
+"float_good": 1,
+"landing_median_km": 55,
+"landing_min_km": 38,
+"landing_max_km": 117
+}
+}
