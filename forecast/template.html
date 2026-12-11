@@ -87,6 +87,8 @@ input[type=range]{accent-color:var(--lav);width:100%}
 .out{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
 .out div{background:var(--surf);border-radius:10px;padding:8px 10px}.out span{display:block;color:var(--mute);font-size:11px}.out b{font-size:16px}
 .big b{color:var(--lav);font-size:22px}
+table.coords td{vertical-align:middle}.coord{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:nowrap}
+.cp{background:transparent;color:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font:500 12px Poppins,Arial;cursor:pointer;margin-left:6px}.cp.ok{border-color:var(--go);color:var(--go)}
 footer{color:var(--mute);font-size:12px;margin-top:28px;line-height:1.6}
 .leaflet-container{font-family:Poppins,Arial}
 </style>
@@ -225,6 +227,16 @@ function initMap(){
   L_.control.layers(base,{'No-landing zones':zonesL},{position:'topright'}).addTo(map);
 }
 const L_=window.L;
+// ---------- coordinates: show, copy, open in Google Maps
+const fmtC=(lat,lon)=>`${(+lat).toFixed(5)}, ${(+lon).toFixed(5)}`;
+const gmap=(lat,lon)=>`https://www.google.com/maps/search/?api=1&query=${(+lat).toFixed(5)},${(+lon).toFixed(5)}`;
+const cLinks=(lat,lon)=>`<span class="coord">${fmtC(lat,lon)}</span> <a href="${gmap(lat,lon)}" target="_blank" rel="noopener" style="margin-left:8px;white-space:nowrap">Google Maps ↗</a> <button class="cp" data-c="${fmtC(lat,lon)}">copy</button>`;
+const cRow=(name,lat,lon)=>lat==null||lon==null?'':`<tr><td>${name}</td><td>${cLinks(lat,lon)}</td></tr>`;
+const cTable=rows=>rows.join('')?`<table class="coords" style="margin-top:4px"><tr><th>Point</th><th>Latitude, longitude (decimal degrees)</th></tr>${rows.join('')}</table>`:'';
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.cp');if(!b)return;const t=b.dataset.c;
+  const done=()=>{b.textContent='copied';b.classList.add('ok');setTimeout(()=>{b.textContent='copy';b.classList.remove('ok')},1500)};
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,()=>{});
+  else{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()}});
 
 const BLACK='#0b0b0c',EC='#8e44ad';
 function pathLine(pts,opt){pts=pts.map(p=>[p[0],p[1]]);L_.polyline(pts,{color:'#ffffff',weight:(opt.weight||3)+3,opacity:.85}).addTo(layer);return L_.polyline(pts,{color:BLACK,weight:3,opacity:1,...opt}).addTo(layer)}
@@ -283,7 +295,7 @@ function drawFloat(){
 }
 
 function detailHist(){const el=document.getElementById('detail');const h=C[selH];const sm=h.summary;
-  const rows=Object.entries(h.years).sort().map(([y,v])=>v?`<tr><td>${y}</td><td><span class="badge ${mode==='burst'?v.burst_status:v.float_status}">${label[mode==='burst'?v.burst_status:v.float_status]}</span></td><td>${Math.round(v.landing_km)} km ${v.landing_dir}</td><td>${v.wind10_kmh??'–'}</td><td>${v.fog}</td><td class="small">${(v.reasons||[]).join('; ')}</td></tr>`:`<tr><td>${y}</td><td colspan="5" class="small">no data</td></tr>`).join('');
+  const rows=Object.entries(h.years).sort().map(([y,v])=>v?`<tr><td>${y}</td><td><span class="badge ${mode==='burst'?v.burst_status:v.float_status}">${label[mode==='burst'?v.burst_status:v.float_status]}</span></td><td>${Math.round(v.landing_km)} km ${v.landing_dir}<br><a href="${gmap(v.landing_lat,v.landing_lon)}" target="_blank" rel="noopener" class="small" title="${fmtC(v.landing_lat,v.landing_lon)}">map ↗</a></td><td>${v.wind10_kmh??'–'}</td><td>${v.fog}</td><td class="small">${(v.reasons||[]).join('; ')}</td></tr>`:`<tr><td>${y}</td><td colspan="5" class="small">no data</td></tr>`).join('');
   const d=new Date(h.target_year+'-'+h.date+'T00:00:00');
   el.innerHTML=`<h2>${d.toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'})} · what past years looked like</h2>
    <p class="sub">The same dawn launch flown through ERA5 reanalysis winds of the previous ${sm.n} years. Not a forecast: a guide to how often this date works.</p>
@@ -304,6 +316,7 @@ function detailFloat(r){const el=document.getElementById('detail');const f=fmtDa
    ${kv('Reaches '+d.float_km+' km after',Math.round(d.ascent_h*60)+' min')}${kv('Balloon passes '+fc.max_range_km+' km',d.exit_300_h!=null?'+'+hrs(d.exit_300_h):'not within the forecast')}</div>
    <p class="small" style="margin:4px 0 6px">GOOD = at least ${fc.good_float_h} h before the last safe cut, FAIR = ${fc.fair_float_h}–${fc.good_float_h} h; marginal launch weather caps it at FAIR, NO-GO weather makes the day NO-GO. The cut-down is a parachute descent at ${CF.flight.descent_sea_level_ms} m/s near the ground.</p>
    <table><tr><th>Float height</th><th>Can float for</th><th>Last safe cut-down</th><th>Why it ends</th></tr>${sens}</table>
+   ${lc?cTable([lc.land?cRow('<b>Payload lands (last safe cut)</b>',lc.land[0],lc.land[1]):'',cRow('Balloon at the last safe cut',lc.lat,lc.lon)]):''}
    <p class="small" style="margin-top:12px">For future altitude control: calmest layer ${(r.band_min_ms*3.6).toFixed(0)} km/h at ${r.band_min_alt_km.toFixed(1)} km; ${Math.round(r.steering_arc_deg)}° of wind directions available between ${fc.band_km[0]} and ${fc.band_km[1]} km above the site at launch.</p>`;}
 function detail(){
   if(selH&&C[selH]){detailHist();return}
@@ -318,7 +331,8 @@ function detail(){
    <div class="kv">${kv('Landing (GFS)',Math.round(r.landing_km)+' km '+r.landing_dir)}${r.ecmwf?kv('Landing (ECMWF)',Math.round(r.ecmwf.landing_km)+' km '+r.ecmwf.landing_dir)+kv('Model difference',Math.round(r.ecmwf.diff_km)+' km'):''}${kv('Burst point',Math.round(r.burst_km)+' km away')}${kv('Flight time',r.flight_min+' min')}
    ${kv('Launch wind',r.wind10_kmh!=null?r.wind10_kmh+' km/h':null)}${kv('Gusts',r.gust_kmh!=null?r.gust_kmh+' km/h':null)}${kv('Visibility',r.vis_km!=null?r.vis_km+' km':null)}
    ${kv('Dew-point gap',r.dewpoint_gap_c!=null?r.dewpoint_gap_c+' °C':null)}${kv('Low cloud',r.low_cloud_pct!=null?r.low_cloud_pct+'%':null)}${kv('Total cloud',r.total_cloud_pct!=null?r.total_cloud_pct+'%':null)}
-   ${kv('Jet stream',Math.round(r.jet_kmh)+' km/h at '+r.jet_alt_km.toFixed(1)+' km')}${kv('Wind turns at',r.zero_wind_km?r.zero_wind_km.toFixed(1)+' km':null)}${kv('Daylight after landing',r.daylight_after_landing_h+' h')}</div>`;
+   ${kv('Jet stream',Math.round(r.jet_kmh)+' km/h at '+r.jet_alt_km.toFixed(1)+' km')}${kv('Wind turns at',r.zero_wind_km?r.zero_wind_km.toFixed(1)+' km':null)}${kv('Daylight after landing',r.daylight_after_landing_h+' h')}</div>
+   ${cTable([cRow('<b>Landing (GFS)</b>',r.landing_lat,r.landing_lon),r.ecmwf?cRow('Landing (ECMWF)',r.ecmwf.landing_lat,r.ecmwf.landing_lon):'',cRow('Burst point',r.burst_lat,r.burst_lon)])}`;
 }
 
 function evo(){
