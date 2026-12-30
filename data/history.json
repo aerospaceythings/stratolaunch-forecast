@@ -44683,6 +44683,24 @@
 "float_safe_h": 75.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 1.1,
+"burst_status": "go",
+"landing_km": 12.7,
+"landing_dir": "SE",
+"landing_lat": -31.7119,
+"landing_lon": 116.7766,
+"fog": "low",
+"wind10_kmh": 12.1,
+"jet_kmh": 43.84,
+"float_status": "good",
+"band_min_ms": 0.44,
+"steering_arc_deg": 182.57,
+"float_safe_h": 57.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-02": [
@@ -45603,6 +45621,24 @@
 "float_safe_h": 21.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 2.1,
+"burst_status": "marginal",
+"landing_km": 12.1,
+"landing_dir": "NNW",
+"landing_lat": -31.5293,
+"landing_lon": 116.6303,
+"fog": "low",
+"wind10_kmh": 15.7,
+"jet_kmh": 72.7,
+"float_status": "fair",
+"band_min_ms": 2.66,
+"steering_arc_deg": 177.71,
+"float_safe_h": 39.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-03": [
@@ -46451,6 +46487,24 @@
 "float_safe_h": 32.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 3.1,
+"burst_status": "marginal",
+"landing_km": 31.7,
+"landing_dir": "ESE",
+"landing_lat": -31.7711,
+"landing_lon": 116.9745,
+"fog": "moderate",
+"wind10_kmh": 10.3,
+"jet_kmh": 78.59,
+"float_status": "fair",
+"band_min_ms": 2.31,
+"steering_arc_deg": 175.74,
+"float_safe_h": 25.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-04": [
@@ -47227,6 +47281,24 @@
 "float_safe_h": 19.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 4.1,
+"burst_status": "go",
+"landing_km": 94.3,
+"landing_dir": "NNW",
+"landing_lat": -30.7986,
+"landing_lon": 116.479,
+"fog": "low",
+"wind10_kmh": 13.5,
+"jet_kmh": 144.38,
+"float_status": "fair",
+"band_min_ms": 2.97,
+"steering_arc_deg": 144.74,
+"float_safe_h": 15.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-05": [
@@ -47931,6 +48003,24 @@
 "float_safe_h": 22.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 5.1,
+"burst_status": "go",
+"landing_km": 86.2,
+"landing_dir": "NNW",
+"landing_lat": -30.9551,
+"landing_lon": 116.2353,
+"fog": "low",
+"wind10_kmh": 9.4,
+"jet_kmh": 89.14,
+"float_status": "fair",
+"band_min_ms": 4.57,
+"steering_arc_deg": 82.44,
+"float_safe_h": 13.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-06": [
@@ -48563,6 +48653,24 @@
 "float_safe_h": 25.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 6.1,
+"burst_status": "marginal",
+"landing_km": 57.9,
+"landing_dir": "NW",
+"landing_lat": -31.2847,
+"landing_lon": 116.2265,
+"fog": "low",
+"wind10_kmh": 17.3,
+"jet_kmh": 45.4,
+"float_status": "fair",
+"band_min_ms": 6.12,
+"steering_arc_deg": 78.21,
+"float_safe_h": 18.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-07": [
@@ -49123,6 +49231,24 @@
 "float_safe_h": 14.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 7.1,
+"burst_status": "nogo",
+"landing_km": 32.1,
+"landing_dir": "W",
+"landing_lat": -31.6755,
+"landing_lon": 116.3528,
+"fog": "low",
+"wind10_kmh": 14.8,
+"jet_kmh": 24.47,
+"float_status": "fair",
+"band_min_ms": 0.25,
+"steering_arc_deg": 161.39,
+"float_safe_h": 18.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-08": [
@@ -49611,6 +49737,24 @@
 "float_safe_h": 10.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 8.1,
+"burst_status": "marginal",
+"landing_km": 9.9,
+"landing_dir": "SSW",
+"landing_lat": -31.7026,
+"landing_lon": 116.6307,
+"fog": "low",
+"wind10_kmh": 24.1,
+"jet_kmh": 55.95,
+"float_status": "fair",
+"band_min_ms": 1.38,
+"steering_arc_deg": 187.32,
+"float_safe_h": 12.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-09": [
@@ -50027,6 +50171,24 @@
 "float_safe_h": 18.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 9.1,
+"burst_status": "nogo",
+"landing_km": 30.5,
+"landing_dir": "WNW",
+"landing_lat": -31.5328,
+"landing_lon": 116.385,
+"fog": "low",
+"wind10_kmh": 28.8,
+"jet_kmh": 53.77,
+"float_status": "nogo",
+"band_min_ms": 4.1,
+"steering_arc_deg": 119.92,
+"float_safe_h": 36.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-10": [
@@ -50371,6 +50533,24 @@
 "float_safe_h": 16.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 10.1,
+"burst_status": "marginal",
+"landing_km": 36.2,
+"landing_dir": "SSW",
+"landing_lat": -31.9044,
+"landing_lon": 116.4865,
+"fog": "low",
+"wind10_kmh": 16.6,
+"jet_kmh": 54.08,
+"float_status": "fair",
+"band_min_ms": 1.1,
+"steering_arc_deg": 143.39,
+"float_safe_h": 14.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-11": [
@@ -50643,6 +50823,24 @@
 "float_safe_h": 11.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 11.1,
+"burst_status": "go",
+"landing_km": 42.8,
+"landing_dir": "S",
+"landing_lat": -32.012,
+"landing_lon": 116.6883,
+"fog": "low",
+"wind10_kmh": 5.9,
+"jet_kmh": 58.99,
+"float_status": "fair",
+"band_min_ms": 1.34,
+"steering_arc_deg": 149.54,
+"float_safe_h": 10.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-12": [
@@ -50843,6 +51041,24 @@
 "float_safe_h": 44.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 12.1,
+"burst_status": "go",
+"landing_km": 78.0,
+"landing_dir": "SSE",
+"landing_lat": -32.2879,
+"landing_lon": 116.9611,
+"fog": "low",
+"wind10_kmh": 9.1,
+"jet_kmh": 104.8,
+"float_status": "fair",
+"band_min_ms": 5.21,
+"steering_arc_deg": 139.41,
+"float_safe_h": 10.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-13": [
@@ -50971,6 +51187,24 @@
 "float_safe_h": 15.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 13.1,
+"burst_status": "marginal",
+"landing_km": 73.2,
+"landing_dir": "SE",
+"landing_lat": -32.0305,
+"landing_lon": 117.2964,
+"fog": "moderate",
+"wind10_kmh": 11.6,
+"jet_kmh": 139.43,
+"float_status": "fair",
+"band_min_ms": 1.08,
+"steering_arc_deg": 158.13,
+"float_safe_h": 20.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-14": [
@@ -51045,6 +51279,24 @@
 "float_safe_h": 16.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 14.1,
+"burst_status": "go",
+"landing_km": 87.8,
+"landing_dir": "SE",
+"landing_lat": -32.1544,
+"landing_lon": 117.3756,
+"fog": "low",
+"wind10_kmh": 14.3,
+"jet_kmh": 164.09,
+"float_status": "fair",
+"band_min_ms": 0.84,
+"steering_arc_deg": 160.06,
+"float_safe_h": 20.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-15": [
@@ -51063,6 +51315,24 @@
 "band_min_ms": 2.56,
 "steering_arc_deg": 180.22,
 "float_safe_h": 7.1,
+"float_best_km": 20,
+"ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 15.1,
+"burst_status": "marginal",
+"landing_km": 81.9,
+"landing_dir": "ESE",
+"landing_lat": -31.7921,
+"landing_lon": 117.5281,
+"fog": "low",
+"wind10_kmh": 14.3,
+"jet_kmh": 140.39,
+"float_status": "fair",
+"band_min_ms": 0.63,
+"steering_arc_deg": 160.0,
+"float_safe_h": 19.1,
 "float_best_km": 20,
 "ecmwf_km": null
 }
@@ -95510,6 +95780,24 @@
 "float_safe_h": 81.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 1.1,
+"burst_status": "marginal",
+"landing_km": 10.3,
+"landing_dir": "SSE",
+"landing_lat": -31.6094,
+"landing_lon": 118.3603,
+"fog": "low",
+"wind10_kmh": 17.8,
+"jet_kmh": 47.24,
+"float_status": "fair",
+"band_min_ms": 2.16,
+"steering_arc_deg": 192.49,
+"float_safe_h": 73.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-02": [
@@ -96430,6 +96718,24 @@
 "float_safe_h": 51.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 2.1,
+"burst_status": "nogo",
+"landing_km": 12.1,
+"landing_dir": "NNW",
+"landing_lat": -31.4243,
+"landing_lon": 118.2681,
+"fog": "low",
+"wind10_kmh": 26.3,
+"jet_kmh": 60.21,
+"float_status": "nogo",
+"band_min_ms": 3.48,
+"steering_arc_deg": 160.56,
+"float_safe_h": 44.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-03": [
@@ -97278,6 +97584,24 @@
 "float_safe_h": 37.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 3.1,
+"burst_status": "go",
+"landing_km": 18.0,
+"landing_dir": "ESE",
+"landing_lat": -31.5987,
+"landing_lon": 118.4879,
+"fog": "low",
+"wind10_kmh": 6.7,
+"jet_kmh": 72.5,
+"float_status": "fair",
+"band_min_ms": 1.92,
+"steering_arc_deg": 173.28,
+"float_safe_h": 13.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-04": [
@@ -98054,6 +98378,24 @@
 "float_safe_h": 21.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 4.1,
+"burst_status": "marginal",
+"landing_km": 84.6,
+"landing_dir": "N",
+"landing_lat": -30.7632,
+"landing_lon": 118.3271,
+"fog": "moderate",
+"wind10_kmh": 9.2,
+"jet_kmh": 148.85,
+"float_status": "fair",
+"band_min_ms": 2.39,
+"steering_arc_deg": 156.68,
+"float_safe_h": 21.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-05": [
@@ -98758,6 +99100,24 @@
 "float_safe_h": 24.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 5.1,
+"burst_status": "go",
+"landing_km": 85.4,
+"landing_dir": "NNW",
+"landing_lat": -30.8605,
+"landing_lon": 117.8669,
+"fog": "low",
+"wind10_kmh": 10.3,
+"jet_kmh": 89.14,
+"float_status": "fair",
+"band_min_ms": 4.91,
+"steering_arc_deg": 82.59,
+"float_safe_h": 14.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-06": [
@@ -99390,6 +99750,24 @@
 "float_safe_h": 45.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 6.1,
+"burst_status": "marginal",
+"landing_km": 59.1,
+"landing_dir": "NW",
+"landing_lat": -31.14,
+"landing_lon": 117.8889,
+"fog": "low",
+"wind10_kmh": 16.6,
+"jet_kmh": 42.77,
+"float_status": "fair",
+"band_min_ms": 5.83,
+"steering_arc_deg": 80.3,
+"float_safe_h": 53.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-07": [
@@ -99968,6 +100346,24 @@
 "float_safe_h": 46.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 7.1,
+"burst_status": "marginal",
+"landing_km": 38.5,
+"landing_dir": "WNW",
+"landing_lat": -31.4355,
+"landing_lon": 117.9275,
+"fog": "low",
+"wind10_kmh": 21.5,
+"jet_kmh": 39.38,
+"float_status": "fair",
+"band_min_ms": 0.32,
+"steering_arc_deg": 24.89,
+"float_safe_h": 21.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-08": [
@@ -100474,6 +100870,24 @@
 "float_safe_h": 27.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 8.1,
+"burst_status": "marginal",
+"landing_km": 11.1,
+"landing_dir": "SSW",
+"landing_lat": -31.6069,
+"landing_lon": 118.2555,
+"fog": "low",
+"wind10_kmh": 18.4,
+"jet_kmh": 56.01,
+"float_status": "fair",
+"band_min_ms": 0.67,
+"steering_arc_deg": 179.13,
+"float_safe_h": 19.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-09": [
@@ -100908,6 +101322,24 @@
 "float_safe_h": 17.0,
 "float_best_km": 18,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 9.1,
+"burst_status": "nogo",
+"landing_km": 24.9,
+"landing_dir": "NW",
+"landing_lat": -31.3495,
+"landing_lon": 118.154,
+"fog": "low",
+"wind10_kmh": 26.8,
+"jet_kmh": 62.89,
+"float_status": "nogo",
+"band_min_ms": 3.4,
+"steering_arc_deg": 130.97,
+"float_safe_h": 40.0,
+"float_best_km": 18,
+"ecmwf_km": null
 }
 ],
 "2027-01-10": [
@@ -101270,6 +101702,24 @@
 "float_safe_h": 15.2,
 "float_best_km": 22,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 10.1,
+"burst_status": "nogo",
+"landing_km": 31.7,
+"landing_dir": "SW",
+"landing_lat": -31.7225,
+"landing_lon": 118.0817,
+"fog": "low",
+"wind10_kmh": 26.0,
+"jet_kmh": 46.25,
+"float_status": "nogo",
+"band_min_ms": 0.62,
+"steering_arc_deg": 135.18,
+"float_safe_h": 17.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-11": [
@@ -101560,6 +102010,24 @@
 "float_safe_h": 18.2,
 "float_best_km": 22,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 11.1,
+"burst_status": "marginal",
+"landing_km": 35.6,
+"landing_dir": "SSW",
+"landing_lat": -31.8275,
+"landing_lon": 118.2058,
+"fog": "low",
+"wind10_kmh": 20.3,
+"jet_kmh": 51.61,
+"float_status": "fair",
+"band_min_ms": 1.6,
+"steering_arc_deg": 152.24,
+"float_safe_h": 14.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-12": [
@@ -101778,6 +102246,24 @@
 "float_safe_h": 51.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 12.1,
+"burst_status": "marginal",
+"landing_km": 69.3,
+"landing_dir": "SSE",
+"landing_lat": -32.13,
+"landing_lon": 118.4827,
+"fog": "low",
+"wind10_kmh": 15.8,
+"jet_kmh": 96.44,
+"float_status": "fair",
+"band_min_ms": 5.78,
+"steering_arc_deg": 135.7,
+"float_safe_h": 11.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-13": [
@@ -101924,6 +102410,24 @@
 "float_safe_h": 24.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 13.1,
+"burst_status": "go",
+"landing_km": 73.5,
+"landing_dir": "SE",
+"landing_lat": -31.9831,
+"landing_lon": 118.8763,
+"fog": "low",
+"wind10_kmh": 15.5,
+"jet_kmh": 131.04,
+"float_status": "fair",
+"band_min_ms": 1.31,
+"steering_arc_deg": 171.03,
+"float_safe_h": 16.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-14": [
@@ -102016,6 +102520,24 @@
 "float_safe_h": 14.1,
 "float_best_km": 20,
 "ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 14.1,
+"burst_status": "marginal",
+"landing_km": 89.7,
+"landing_dir": "SE",
+"landing_lat": -32.0433,
+"landing_lon": 119.0416,
+"fog": "low",
+"wind10_kmh": 17.9,
+"jet_kmh": 161.67,
+"float_status": "fair",
+"band_min_ms": 1.09,
+"steering_arc_deg": 162.42,
+"float_safe_h": 21.1,
+"float_best_km": 20,
+"ecmwf_km": null
 }
 ],
 "2027-01-15": [
@@ -102035,6 +102557,24 @@
 "steering_arc_deg": 199.55,
 "float_safe_h": 8.0,
 "float_best_km": 18,
+"ecmwf_km": null
+},
+{
+"run": "2026-12-30T18Z",
+"lead_days": 15.1,
+"burst_status": "marginal",
+"landing_km": 86.7,
+"landing_dir": "ESE",
+"landing_lat": -31.7567,
+"landing_lon": 119.1921,
+"fog": "low",
+"wind10_kmh": 16.2,
+"jet_kmh": 162.3,
+"float_status": "fair",
+"band_min_ms": 1.29,
+"steering_arc_deg": 196.76,
+"float_safe_h": 19.1,
+"float_best_km": 20,
 "ecmwf_km": null
 }
 ]
